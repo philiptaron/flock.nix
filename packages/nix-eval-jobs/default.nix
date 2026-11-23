@@ -1,17 +1,15 @@
 { pkgs, perSystem, ... }:
 
-# nixpkgs' nix-eval-jobs (2.34.3) fails to compile against Nix 2.35, which
-# removed saveMountNamespace(). Pull the source from PR #427 (which swaps it for
-# tryEnterPrivateMountNamespace) until it merges and lands in nixpkgs.
-# https://github.com/NixOS/nix-eval-jobs/pull/427
+# Build nix-eval-jobs against the same Nix as the rest of the system
+# (perSystem.self.nix, currently 2.36). Upstream 2.35.4 doesn't compile
+# against the 2.36 C++ API and there's no PR for it yet; nix-2.36.patch is
+# upstream's unmerged `nix-next` branch ("Port to Nix master", ef72a5472550)
+# rebased onto 2.35.4, plus the Logger noexcept/std::span<Field> changes.
+# Drop the patch once a nix-eval-jobs release supporting Nix 2.36 lands.
+# https://github.com/NixOS/nix-eval-jobs/compare/main...nix-next
 (pkgs.nix-eval-jobs.override {
   nixComponents = perSystem.self.nix.libs;
 }).overrideAttrs
   (old: {
-    src = pkgs.fetchFromGitHub {
-      owner = "NixOS";
-      repo = "nix-eval-jobs";
-      rev = "e918d76daa1417b48578354e2c845f1c162e49e3"; # branch update-nix-2.35 / PR #427
-      hash = "sha256-5+yojVc9xzEAEji8fQX5mivc96kpqoAbQx6Kxt3VK4c=";
-    };
+    patches = (old.patches or [ ]) ++ [ ./nix-2.36.patch ];
   })
