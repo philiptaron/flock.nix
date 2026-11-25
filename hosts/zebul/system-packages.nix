@@ -7,6 +7,10 @@
   # https://www.brow.sh/
   browsh,
 
+  # `btop` monitors system resources.
+  # https://github.com/aristocratos/btop
+  btop,
+
   # `curl` is the do-anything tool for network access.
   # https://github.com/curl/curl
   curl,
@@ -79,6 +83,10 @@
   # https://github.com/sharkdp/hexyl
   hexyl,
 
+  # `htop` is an interactive process viewer.
+  # https://htop.dev/
+  htop,
+
   # `hyperfine` is a command-line benchmarking tool
   # https://github.com/sharkdp/hyperfine
   hyperfine,
@@ -95,6 +103,10 @@
   # `llama-cpp` is a set of programs for running LLMs locally
   # https://github.com/ggml-org/llama.cpp
   llama-cpp,
+
+  # `llm` is a terminal program which provides access to LLMs.
+  # https://pypi.org/project/llm/
+  llm,
 
   # `moreutils` is a collection of unix tools that nobody thought to write when unix was young
   # https://joeyh.name/code/moreutils/
@@ -193,29 +205,6 @@
   # `yq` is like jq for YAML files
   # https://github.com/mikefarah/yq
   yq,
-
-  # These are my customized packages (listed below)
-  philiptaron,
 }@args:
 
-let
-  non-pkgs-in-args = [
-    "philiptaron"
-  ];
-  pkgs = removeAttrs args non-pkgs-in-args // {
-    inherit (philiptaron)
-      # `btop` monitors system resources.
-      # https://github.com/aristocratos/btop
-      btop
-
-      # `htop` is an interactive process viewer.
-      # https://htop.dev/
-      htop
-
-      # `llm` is a terminal program which provides access to LLMs.
-      # https://pypi.org/project/llm/
-      llm
-      ;
-  };
-in
-builtins.attrValues pkgs
+builtins.attrValues args

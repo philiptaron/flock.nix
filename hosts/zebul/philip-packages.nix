@@ -7,6 +7,10 @@
   # https://github.com/str4d/age-plugin-yubikey
   age-plugin-yubikey,
 
+  # `alacritty` is a cross-platform, GPU-accelerated terminal emulator.
+  # https://github.com/alacritty/alacritty
+  alacritty,
+
   # `awscli2` is the command line interface for Amazon Web Services.
   # https://aws.amazon.com/cli/
   awscli2,
@@ -75,18 +79,6 @@
   # messaging, and collaboration across devices.
   # https://zoom.us/
   zoom-us,
-
-  # These are my customized packages (listed below)
-  philiptaron,
 }@args:
 
-let
-  pkgs = removeAttrs args [ "philiptaron" ] // {
-    inherit (philiptaron)
-      # `alacritty` is a cross-platform, GPU-accelerated terminal emulator.
-      # https://github.com/alacritty/alacritty
-      alacritty
-      ;
-  };
-in
-builtins.attrValues pkgs
+builtins.attrValues args

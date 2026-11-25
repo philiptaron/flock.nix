@@ -2,14 +2,6 @@
 
 let
   dotfiles = pkgs.dotfiles;
-  philiptaron = {
-    inherit (pkgs)
-      alacritty
-      btop
-      htop
-      llm
-      ;
-  };
 in
 {
   # Use Vim as the editor of choice.
@@ -33,10 +25,8 @@ in
   environment.enableDebugInfo = true;
 
   # I use `callPackage` as a way to avoid having with statements or prefix everything with `pkgs.`
-  environment.systemPackages = pkgs.callPackage ./system-packages.nix { inherit philiptaron; };
-  users.users.philip.packages = pkgs.callPackage ./philip-packages.nix {
-    inherit philiptaron;
-  };
+  environment.systemPackages = pkgs.callPackage ./system-packages.nix { };
+  users.users.philip.packages = pkgs.callPackage ./philip-packages.nix { };
 
   systemd.user.tmpfiles.users.philip.rules = [
     "L+ %h/.config/alacritty/alacritty.toml - - - - ${dotfiles}/alacritty.toml"

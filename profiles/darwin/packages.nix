@@ -39,6 +39,12 @@
   # https://github.com/orf/gping
   gping,
 
+  # `h` jumps to (or clones) projects under ~/Code/<domain>/<path>; `h-shell-init` sets up
+  # the `h` and `hq` shell functions. The `h` and `hq` binaries default to the personal and
+  # Qumulo code roots and object stores.
+  # https://github.com/philiptaron/h
+  h,
+
   # `hyperfine` is a command-line benchmarking tool.
   # https://github.com/sharkdp/hyperfine
   hyperfine,
@@ -51,17 +57,45 @@
   # https://lima-vm.io/
   lima,
 
+  # `llm` is a terminal program which provides access to LLMs.
+  # https://pypi.org/project/llm/
+  llm,
+
   # `man` is an implementation of the standard Unix documentation system.
   # https://man-db.nongnu.org/
   man,
+
+  # `nix` is the purely functional package manager.
+  # https://nixos.org/nix/
+  nix,
+
+  # `nix-diff` compares Nix derivations.
+  # https://github.com/Gabriella439/nix-diff
+  nix-diff,
+
+  # `nix-doc` is a Nix documentation search tool.
+  # https://github.com/lf-/nix-doc
+  nix-doc,
+
+  # `nix-index` is a tool to quickly locate Nix packages with specific files.
+  # https://github.com/nix-community/nix-index
+  nix-index,
 
   # `nix-output-monitor` is a tool for visualizing Nix output in real time.
   # https://github.com/maralorn/nix-output-monitor
   nix-output-monitor,
 
+  # `nix-update` is a tool to update nix packages.
+  # https://github.com/Mic92/nix-update
+  nix-update,
+
   # `nixfmt` is an opinionated formatter for Nix.
   # https://github.com/NixOS/nixfmt
   nixfmt,
+
+  # `nixpkgs-review` is a tool to review pull-requests on nixpkgs.
+  # https://github.com/Mic92/nixpkgs-review
+  nixpkgs-review,
 
   # `openssh` is the OpenBSD Secure Shell.
   # https://www.openssh.com/
@@ -98,48 +132,6 @@
   # `vim` is the most popular clone of the vi editor.
   # https://www.vim.org/
   vim,
-
-  # These are my customized packages (listed below)
-  philiptaron,
 }@args:
 
-let
-  pkgs = removeAttrs args [ "philiptaron" ] // {
-    inherit (philiptaron)
-      # `h` jumps to (or clones) projects under ~/Code/<domain>/<path>; `h-shell-init` sets up
-      # the `h` and `hq` shell functions. The `h` and `hq` binaries default to the personal and
-      # Qumulo code roots and object stores.
-      # https://github.com/philiptaron/h
-      h
-
-      # `llm` is a terminal program which provides access to LLMs.
-      # https://pypi.org/project/llm/
-      llm
-
-      # `nix-diff` compares Nix derivations.
-      # https://github.com/Gabriella439/nix-diff
-      nix-diff
-
-      # `nix-doc` is a Nix documentation search tool.
-      # https://github.com/lf-/nix-doc
-      nix-doc
-
-      # `nix-index` is a tool to quickly locate Nix packages with specific files.
-      # https://github.com/nix-community/nix-index
-      nix-index
-
-      # `nix-update` is a tool to update nix packages.
-      # https://github.com/Mic92/nix-update
-      nix-update
-
-      # `nix` is the purely functional package manager.
-      # https://nixos.org/nix/
-      nix
-
-      # `nixpkgs-review` is a tool to review pull-requests on nixpkgs.
-      # https://github.com/Mic92/nixpkgs-review
-      nixpkgs-review
-      ;
-  };
-in
-builtins.attrValues pkgs
+builtins.attrValues args
