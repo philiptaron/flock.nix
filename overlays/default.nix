@@ -4,6 +4,10 @@
 # `prev`, and this flake's inputs as `inputs`; its other arguments come from `final`, as with
 # callPackage. A package that changes nixpkgs' <name> starts from `prev.<name>`, since asking for
 # <name> itself would get this package.
+#
+# Names that nixpkgs points at one of several versions, which moves under us, are poisoned: using
+# one throws, so whatever takes it has to be given the version it means here, through its own
+# packages/<name>.
 { inputs }:
 final: prev:
 let
@@ -22,7 +26,26 @@ let
       wanted = lib.functionArgs package;
     in
     package (builtins.intersectAttrs wanted (scopeCallPackage (lib.setFunctionArgs lib.id wanted) { }));
+
+  # A package.nix that takes `prev` changes nixpkgs' <name>, so it's left out of a nixpkgs that has
+  # none, such as an older release.
+  changesMissing =
+    name:
+    let
+      file = ../packages/${name}/package.nix;
+    in
+    (lib.functionArgs (import file)) ? prev && !(prev ? ${name});
+
+  poison =
+    name: choices:
+    throw "`${name}` is poisoned in this flake's overlay (overlays/default.nix); pick one of ${choices}, through a packages/<name> for whatever takes `${name}`";
 in
 lib.mapAttrs (name: _: callPackage ../packages/${name}/package.nix) (
-  lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../packages)
+  lib.filterAttrs (name: type: type == "directory" && !changesMissing name) (
+    builtins.readDir ../packages
+  )
 )
+// {
+  nix = poison "nix" "`nixVersions.*`";
+  zfs = poison "zfs" "`zfs_2_*` or `zfs_master`";
+}

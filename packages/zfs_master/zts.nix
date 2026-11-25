@@ -129,6 +129,9 @@ let
         };
         security.sudo.wheelNeedsPassword = false;
 
+        # The overlay poisons `nix`, which the Nix daemon's module would take by default.
+        nix.package = pkgs.nixVersions.latest;
+
         # zfs-tests.sh links the commands the tests may use into a constrained PATH, but looks for
         # them only in /usr/local/bin, /usr/local/sbin, /usr/bin, /usr/sbin, /bin, and /sbin, in
         # that order. Point the first at the setuid wrappers so `sudo` is the real one, and the

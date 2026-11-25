@@ -108,7 +108,13 @@
       nixosConfigurations.zebul = lib.nixosSystem {
         modules = [
           ./hosts/zebul/configuration.nix
-          { nixpkgs.overlays = [ overlay ]; }
+          {
+            nixpkgs.overlays = [ overlay ];
+            # The options documentation evaluates its options with `pkgs.buildPackages.nix`, which
+            # the overlay poisons, and nothing outside nixpkgs can pick a Nix for it. That takes
+            # `man configuration.nix` and `nixos-help` with it.
+            documentation.nixos.enable = false;
+          }
         ];
       };
 

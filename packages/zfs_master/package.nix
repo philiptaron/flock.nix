@@ -12,6 +12,8 @@
 # and `kernelMax` to META's Linux-Maximum (the build checks it), then run the ZTS shards:
 #
 #   nix build .#zfs_master.zts.sanity.zts-sanity-{1,2,3,4}-of-4
+#
+# nixpkgs' `zfs` is poisoned in this flake's overlay, so this is opted into by name.
 { lib, pkgs }:
 
 let
