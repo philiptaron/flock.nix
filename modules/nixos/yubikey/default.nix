@@ -13,17 +13,10 @@
 # While a YubiKey waits for a touch on a smartcard command, it answers with CCID time extensions,
 # which this flake's libccid (packages/ccid), pcscd's driver, reports over Varlink.
 #
-# `yubikey-touch-detector-piv.patch` adds a detector that follows that stream for Yubico readers,
-# so PIV touches (e.g. `age-plugin-yubikey`) get the same notification as FIDO ones.
-#
-# The patches are `git format-patch` exports of branches in the `h` clones of the upstreams.
-{ lib, pkgs, ... }:
+# This flake's yubikey-touch-detector (packages/yubikey-touch-detector) follows them for Yubico
+# readers, so PIV touches get the same notification as FIDO ones.
+{ pkgs, ... }:
 
-let
-  yubikey-touch-detector = pkgs.yubikey-touch-detector.overrideAttrs (old: {
-    patches = old.patches or [ ] ++ [ ./yubikey-touch-detector-piv.patch ];
-  });
-in
 {
   # `ykman` and `age-plugin-yubikey` reach PIV, OATH, and OpenPGP through PC/SC.
   services.pcscd.enable = true;
@@ -44,7 +37,7 @@ in
     path = [ pkgs.gnupg ];
 
     serviceConfig = {
-      ExecStart = "${yubikey-touch-detector}/bin/yubikey-touch-detector --notify --no-socket";
+      ExecStart = "${pkgs.yubikey-touch-detector}/bin/yubikey-touch-detector --notify --no-socket";
       Restart = "on-failure";
     };
   };
