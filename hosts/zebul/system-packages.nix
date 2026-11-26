@@ -100,10 +100,6 @@
   # https://stedolan.github.io/jq/
   jq,
 
-  # `llama-cpp` is a set of programs for running LLMs locally
-  # https://github.com/ggml-org/llama.cpp
-  llama-cpp,
-
   # `llm` is a terminal program which provides access to LLMs.
   # https://pypi.org/project/llm/
   llm,
