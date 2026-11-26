@@ -26,7 +26,7 @@ pkgs.symlinkJoin {
         };
       };
       llm = perSystem.self.llm;
-      nix = perSystem.self.nix;
+      nix = pkgs.nixVersions.latest;
       nix-diff = perSystem.self.nix-diff;
       nix-doc = perSystem.self.nix-doc;
       nix-index = perSystem.self.nix-index;

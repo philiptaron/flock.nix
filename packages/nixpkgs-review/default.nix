@@ -1,6 +1,6 @@
-{ pkgs, perSystem, ... }:
+{ pkgs, ... }:
 
 pkgs.nixpkgs-review.override {
-  nix = perSystem.self.nix;
+  nix = pkgs.nixVersions.latest;
   withNom = true;
 }

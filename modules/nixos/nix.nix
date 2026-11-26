@@ -2,7 +2,7 @@
 { pkgs, perSystem, ... }:
 
 {
-  nix.package = perSystem.self.nix;
+  nix.package = pkgs.nixVersions.latest;
 
   # We absolutely do not use channels.
   nix.channel.enable = false;

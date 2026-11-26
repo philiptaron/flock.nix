@@ -1,5 +1,5 @@
-{ pkgs, perSystem, ... }:
+{ pkgs, ... }:
 
 pkgs.nix-update.override {
-  nix = perSystem.self.nix;
+  nix = pkgs.nixVersions.latest;
 }
