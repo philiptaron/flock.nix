@@ -1,15 +1,17 @@
 # Dotfiles collection - processed config files for various programs.
 {
-  pkgs,
+  h,
   inputs,
-  perSystem,
-  ...
+  lib,
+  replaceVars,
+  runCommand,
+  stdenv,
 }:
 
 let
   # Process bashrc with variable substitutions.
-  bashrc = pkgs.replaceVars ./bash/bashrc {
-    h = perSystem.h.default;
+  bashrc = replaceVars ./bash/bashrc {
+    h = h.unwrapped;
   };
 
   # Vim plugins from flake inputs.
@@ -32,10 +34,10 @@ let
 
   # Generate shell commands to copy each plugin.
   copyPlugins = builtins.concatStringsSep "\n" (
-    pkgs.lib.mapAttrsToList (name: src: "cp -r ${src} $out/vim/pack/plugins/start/${name}") vimPlugins
+    lib.mapAttrsToList (name: src: "cp -r ${src} $out/vim/pack/plugins/start/${name}") vimPlugins
   );
 in
-pkgs.runCommand "dotfiles" { } ''
+runCommand "dotfiles" { } ''
   mkdir -p $out $out/vim/colors $out/vim/pack/plugins/start
 
   # Processed files
@@ -48,7 +50,7 @@ pkgs.runCommand "dotfiles" { } ''
   mkdir -p $out/ghostty
   cp ${./ghostty/config} $out/ghostty/config
   ${
-    if pkgs.stdenv.hostPlatform.isDarwin then
+    if stdenv.hostPlatform.isDarwin then
       "cp ${./ghostty/macos} $out/ghostty/macos"
     else
       "cp ${./ghostty/linux} $out/ghostty/linux"

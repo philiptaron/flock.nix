@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ nixVersions, prev }:
 
 # Build nix-eval-jobs against the same Nix as the rest of the system
 # (nixVersions.latest, currently 2.36). Upstream 2.35.4 doesn't compile
@@ -7,8 +7,8 @@
 # rebased onto 2.35.4, plus the Logger noexcept/std::span<Field> changes.
 # Drop the patch once a nix-eval-jobs release supporting Nix 2.36 lands.
 # https://github.com/NixOS/nix-eval-jobs/compare/main...nix-next
-(pkgs.nix-eval-jobs.override {
-  nixComponents = pkgs.nixVersions.latest.libs;
+(prev.nix-eval-jobs.override {
+  nixComponents = nixVersions.latest.libs;
 }).overrideAttrs
   (old: {
     patches = (old.patches or [ ]) ++ [ ./nix-2.36.patch ];

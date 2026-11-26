@@ -9,7 +9,6 @@
 {
   config,
   lib,
-  perSystem,
   pkgs,
   ...
 }:
@@ -43,7 +42,7 @@
       modulePath = "${pkgs.linux-pam}/lib/security/pam_exec.so";
       args = [
         "quiet"
-        (lib.getExe perSystem.self.sudo-notify)
+        (lib.getExe pkgs.sudo-notify)
       ];
     };
   };

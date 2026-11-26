@@ -1,6 +1,6 @@
-{ pkgs, ... }:
+{ openssh, writeShellScriptBin }:
 
-pkgs.writeShellScriptBin "qfwd" ''
+writeShellScriptBin "qfwd" ''
   set -euo pipefail
 
   if [[ $# -lt 1 ]]; then
@@ -19,5 +19,5 @@ pkgs.writeShellScriptBin "qfwd" ''
     ARGS+=(-L "''${PORT}:127.0.0.1:''${PORT}")
   done
 
-  exec ${pkgs.openssh}/bin/ssh "''${ARGS[@]}" -C -N -l philip "''${BOX}.eng.qumulo.com"
+  exec ${openssh}/bin/ssh "''${ARGS[@]}" -C -N -l philip "''${BOX}.eng.qumulo.com"
 ''

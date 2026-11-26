@@ -29,14 +29,14 @@
 {
   config,
   lib,
-  perSystem,
+  pkgs,
   ...
 }:
 
 let
   inherit (lib) mkOption types;
   cfg = config.programs.h;
-  h = perSystem.h.default;
+  h = pkgs.h.unwrapped;
 
   # One store per identity. `$HOME` is expanded by the script at run time, where a `~` in quotes
   # would not be; systemd specifiers like `%h` are not expanded there either.
@@ -118,7 +118,7 @@ in
 
   config = {
     environment.systemPackages = [
-      (perSystem.self.h.override { inherit (cfg) identities; })
+      (pkgs.h.override { inherit (cfg) identities; })
     ];
 
     programs.bash.interactiveShellInit = lib.concatStrings (

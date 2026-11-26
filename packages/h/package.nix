@@ -8,16 +8,19 @@
 # is named after (`h-shell-init`, `up`, `up-shell-init`, and `h` itself if need be) comes through
 # unchanged, so without identities this is h as it comes. The NixOS module (modules/nixos/h.nix)
 # and the darwin bundle give them.
+#
+# The h flake builds for nix-systems/default, which has no x86_64-darwin; that comes from h-darwin.
 {
-  pkgs,
-  perSystem,
-  identities ? { },
-  ...
+  inputs,
+  lib,
+  makeWrapper,
+  runCommand,
+  stdenv,
 }:
 
 let
-  inherit (pkgs) lib;
-  h = perSystem.h.default;
+  inherit (stdenv.hostPlatform) system;
+  h = (inputs.h.packages.${system} or inputs.h-darwin.packages.${system}).default;
 
   wrap = name: identity: ''
     makeWrapper ${h}/bin/h $out/bin/${name} \
@@ -26,16 +29,22 @@ let
       --set-default H_GIT_OPTS ${lib.escapeShellArg identity.gitOpts}
   '';
 in
-pkgs.runCommand "h-wrapped-${h.version}"
+# The overlay calls this file directly, so `.override` comes from here.
+lib.makeOverridable (
   {
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    inherit (h) version meta;
-    passthru.unwrapped = h;
-  }
-  ''
-    mkdir -p $out/bin
-    ${lib.concatStrings (lib.mapAttrsToList wrap identities)}
-    for program in h h-shell-init up up-shell-init; do
-      [ -e $out/bin/$program ] || ln -s ${h}/bin/$program $out/bin/$program
-    done
-  ''
+    identities ? { },
+  }:
+  runCommand "h-wrapped-${h.version}"
+    {
+      nativeBuildInputs = [ makeWrapper ];
+      inherit (h) version meta;
+      passthru.unwrapped = h;
+    }
+    ''
+      mkdir -p $out/bin
+      ${lib.concatStrings (lib.mapAttrsToList wrap identities)}
+      for program in h h-shell-init up up-shell-init; do
+        [ -e $out/bin/$program ] || ln -s ${h}/bin/$program $out/bin/$program
+      done
+    ''
+) { }

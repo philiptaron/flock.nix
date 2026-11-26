@@ -1,9 +1,9 @@
-{ pkgs, perSystem, ... }:
+{ pkgs, ... }:
 
 let
-  dotfiles = perSystem.self.dotfiles;
+  dotfiles = pkgs.dotfiles;
   philiptaron = {
-    inherit (perSystem.self)
+    inherit (pkgs)
       alacritty
       btop
       htop
@@ -19,7 +19,7 @@ in
   # `firefox` is a web browser.
   # http://www.mozilla.com/en-US/firefox/
   programs.firefox.enable = true;
-  programs.firefox.package = perSystem.self.firefox;
+  programs.firefox.package = pkgs.firefox;
 
   # Turn on polkit (ew)
   security.polkit.enable = true;

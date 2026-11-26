@@ -1,17 +1,28 @@
 # This is a poor man's `nix-darwin`.
 # Install with `nix profile install github:philiptaron/flock.nix#darwin`
 # You might need to clear out all other installed items.
-{ pkgs, perSystem, ... }:
+{
+  callPackage,
+  h,
+  llm,
+  nix-diff,
+  nix-doc,
+  nix-index,
+  nix-update,
+  nixVersions,
+  nixpkgs-review,
+  symlinkJoin,
+}:
 
-pkgs.symlinkJoin {
+symlinkJoin {
   name = "darwin";
 
   # I use `callPackage` as a way to avoid having with statements or prefix everything with `pkgs.`
-  paths = pkgs.callPackage ./packages.nix {
+  paths = callPackage ./packages.nix {
     philiptaron = {
       # The identities I run `h` under here, as hosts/zebul/h.nix does for zebul: a wrapped
       # binary each, with its code root, object store and git options baked in.
-      h = perSystem.self.h.override {
+      h = h.override {
         identities = {
           h = {
             root = "~/Code";
@@ -25,13 +36,15 @@ pkgs.symlinkJoin {
           };
         };
       };
-      llm = perSystem.self.llm;
-      nix = pkgs.nixVersions.latest;
-      nix-diff = perSystem.self.nix-diff;
-      nix-doc = perSystem.self.nix-doc;
-      nix-index = perSystem.self.nix-index;
-      nix-update = perSystem.self.nix-update;
-      nixpkgs-review = perSystem.self.nixpkgs-review;
+      inherit
+        llm
+        nix-diff
+        nix-doc
+        nix-index
+        nix-update
+        nixpkgs-review
+        ;
+      nix = nixVersions.latest;
     };
   };
 }

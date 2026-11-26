@@ -1,5 +1,5 @@
 # Nix configuration for flake-native systems with developer tooling.
-{ pkgs, perSystem, ... }:
+{ pkgs, ... }:
 
 {
   nix.package = pkgs.nixVersions.latest;
@@ -46,34 +46,34 @@
     ++ [
       # `nix-diff` shows why derivations differ.
       # https://github.com/Gabriella439/nix-diff
-      perSystem.self.nix-diff
+      pkgs.nix-diff
 
       # `nix-doc` helps navigating nixpkgs and other Nix code.
       # https://github.com/lf-/nix-doc
-      perSystem.self.nix-doc
+      pkgs.nix-doc
 
       # `nix-eval-jobs` helps use more than one core to get Nix evaluation work done.
       # https://github.com/nix-community/nix-eval-jobs
-      perSystem.self.nix-eval-jobs
+      pkgs.nix-eval-jobs
 
       # A files database for nixpkgs
       # https://github.com/nix-community/nix-index
-      perSystem.self.nix-index
+      pkgs.nix-index
 
       # A quick way to update packages in `nixpkgs`.
       # https://github.com/Mic92/nix-update
-      perSystem.self.nix-update
+      pkgs.nix-update
 
       # `nixpkgs-review` automatically builds packages changed in nixpkgs pull requests.
       # https://github.com/Mic92/nixpkgs-review
-      perSystem.self.nixpkgs-review
+      pkgs.nixpkgs-review
 
       # `nixpkgs-review-gha` dispatches nixpkgs-review runs to GitHub Actions.
       # https://github.com/philiptaron/nixpkgs-review-gha
-      perSystem.self.nixpkgs-review-gha
+      pkgs.nixpkgs-review-gha
 
       # `nurl` generates Nix fetcher calls from repository URLs
       # https://github.com/nix-community/nurl
-      perSystem.self.nurl
+      pkgs.nurl
     ];
 }

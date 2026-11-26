@@ -9,10 +9,6 @@
   inputs.nixpkgs-darwin.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
   inputs.systems.url = "github:nix-systems/default";
 
-  inputs.blueprint.url = "github:philiptaron/blueprint";
-  inputs.blueprint.inputs.nixpkgs.follows = "nixpkgs";
-  inputs.blueprint.inputs.systems.follows = "systems";
-
   # My version of the h tool
   inputs.h.url = "github:philiptaron/h";
   inputs.h.inputs.nixpkgs.follows = "nixpkgs";
@@ -68,41 +64,82 @@
   inputs.vim-airline-themes.url = "github:vim-airline/vim-airline-themes";
   inputs.vim-airline-themes.flake = false;
 
-  # Load the blueprint, once for x86_64-darwin with `nixpkgs-darwin` and once for everything else.
   outputs =
     inputs:
     let
       inherit (inputs.nixpkgs) lib;
 
-      blueprint =
-        args:
-        inputs.blueprint (
-          args
+      overlay = import ./overlays/default.nix { inherit inputs; };
+
+      # x86_64-darwin builds from `nixpkgs-darwin`, everything else from `nixpkgs`.
+      systems = import inputs.systems ++ import inputs.systems-darwin;
+      pkgsFor =
+        system:
+        import (if system == "x86_64-darwin" then inputs.nixpkgs-darwin else inputs.nixpkgs) {
+          inherit system;
+          config.allowUnfree = true;
+          overlays = [ overlay ];
+        };
+      eachSystem = f: lib.genAttrs systems (system: f (pkgsFor system));
+
+      # The packages this flake defines, by the overlay's names, as the system can build them.
+      packageNames = lib.attrNames (
+        lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./packages)
+      );
+      packagesOf =
+        pkgs:
+        lib.filterAttrs (_: lib.meta.availableOn pkgs.stdenv.hostPlatform) (
+          lib.genAttrs (lib.filter (name: pkgs ? ${name}) packageNames) (name: pkgs.${name})
           // {
-            nixpkgs.config.allowUnfree = true;
+            darwin = pkgs.callPackage ./profiles/darwin { };
           }
         );
 
-      main = blueprint {
-        inherit inputs;
-        systems = lib.remove "x86_64-darwin" (import inputs.systems);
-      };
-
-      darwin = blueprint {
-        inputs = inputs // {
-          nixpkgs = inputs.nixpkgs-darwin;
-          h = inputs.h-darwin;
-        };
-        systems = [ "x86_64-darwin" ];
-      };
-
-      perSystemOutputs = [
-        "checks"
-        "devShells"
-        "formatter"
-        "legacyPackages"
-        "packages"
-      ];
+      # They take this flake's packages from `pkgs`, so they need the overlay.
+      nixosModules = lib.mapAttrs' (
+        name: _: lib.nameValuePair (lib.removeSuffix ".nix" name) ./modules/nixos/${name}
+      ) (builtins.readDir ./modules/nixos);
     in
-    main // lib.genAttrs perSystemOutputs (name: main.${name} // darwin.${name});
+    {
+      overlays.default = overlay;
+
+      inherit nixosModules;
+
+      nixosConfigurations.zebul = lib.nixosSystem {
+        modules = [
+          ./hosts/zebul/configuration.nix
+          { nixpkgs.overlays = [ overlay ]; }
+        ];
+      };
+
+      # The whole package set, with the overlay, so `nix build .#<name>` reaches any of it.
+      legacyPackages = eachSystem lib.id;
+
+      packages = eachSystem packagesOf;
+
+      # Every package as pkgs-<name>, its passthru.tests as pkgs-<name>-<test>, and every NixOS
+      # system as nixos-<host>.
+      checks = eachSystem (
+        pkgs:
+        let
+          inherit (pkgs.stdenv.hostPlatform) system;
+          testsOf =
+            name: package:
+            lib.mapAttrs' (test: lib.nameValuePair "pkgs-${name}-${test}") (
+              lib.filterAttrs (
+                _: test: lib.isDerivation test && lib.meta.availableOn pkgs.stdenv.hostPlatform test
+              ) (package.passthru.tests or { })
+            );
+          systemsOn = lib.filterAttrs (_: nixos: nixos.pkgs.stdenv.hostPlatform.system == system);
+        in
+        lib.concatMapAttrs (name: package: { "pkgs-${name}" = package; } // testsOf name package) (
+          packagesOf pkgs
+        )
+        // lib.mapAttrs' (
+          host: nixos: lib.nameValuePair "nixos-${host}" nixos.config.system.build.toplevel
+        ) (systemsOn inputs.self.nixosConfigurations)
+      );
+
+      formatter = eachSystem (pkgs: pkgs.nixfmt-tree);
+    };
 }

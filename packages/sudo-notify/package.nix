@@ -1,11 +1,8 @@
 # `sudo-notify` names a sudo command in a desktop notification while sudo waits for a YubiKey
 # touch, and closes it once sudo stops waiting. pam_exec runs it; see hosts/zebul/sudo.nix.
-{ pkgs, ... }:
+{ buildGoModule, lib }:
 
-let
-  inherit (pkgs) lib;
-in
-pkgs.buildGoModule {
+buildGoModule {
   pname = "sudo-notify";
   version = "0";
 

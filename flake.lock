@@ -1,28 +1,5 @@
 {
   "nodes": {
-    "blueprint": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "systems": [
-          "systems"
-        ]
-      },
-      "locked": {
-        "lastModified": 1766851740,
-        "narHash": "sha256-GWmZ3r0z37V8QeOjISt4aoKjCavRM+cLtY5/HYQrOf0=",
-        "owner": "philiptaron",
-        "repo": "blueprint",
-        "rev": "1d7d00841a2529d800f7188aa9f5c22bffd83dcc",
-        "type": "github"
-      },
-      "original": {
-        "owner": "philiptaron",
-        "repo": "blueprint",
-        "type": "github"
-      }
-    },
     "editorconfig-vim": {
       "flake": false,
       "locked": {
@@ -134,7 +111,6 @@
     },
     "root": {
       "inputs": {
-        "blueprint": "blueprint",
         "editorconfig-vim": "editorconfig-vim",
         "h": "h",
         "h-darwin": "h-darwin",

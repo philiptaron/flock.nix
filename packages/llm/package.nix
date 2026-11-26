@@ -1,8 +1,8 @@
 # `llm` is a terminal program which provides access to LLMs.
 # https://pypi.org/project/llm/
-{ pkgs, ... }:
+{ prev }:
 
-pkgs.llm.withPlugins {
+prev.llm.withPlugins {
   # llm-anthropic supports Anthropic’s Claude 4 family and beyond.
   # https://github.com/simonw/llm-anthropic
   llm-anthropic = true;

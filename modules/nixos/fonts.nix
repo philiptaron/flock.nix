@@ -1,11 +1,11 @@
-{ pkgs, perSystem, ... }:
+{ pkgs, ... }:
 
 # We're all in on Google's `noto` (NO TOfu) fonts.
 {
   fonts = {
     enableDefaultPackages = false;
     packages = [
-      perSystem.self.TX-02
+      pkgs.TX-02
       pkgs.noto-fonts
       pkgs.noto-fonts-cjk-sans
       pkgs.noto-fonts-cjk-serif

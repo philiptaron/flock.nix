@@ -12,11 +12,9 @@
 # and `kernelMax` to META's Linux-Maximum (the build checks it), then run the ZTS shards:
 #
 #   nix build .#zfs_master.zts.sanity.zts-sanity-{1,2,3,4}-of-4
-{ pkgs, ... }:
+{ lib, pkgs }:
 
 let
-  inherit (pkgs) lib;
-
   rev = "a128b8a075b5b13c737e56914cd7043bd3e9ebf8";
   date = "2026-10-25";
   hash = "sha256-Dsxl3YNZ7qoi2VJ4Hac1TctU8UFVEG8g5yWcQS1l8Xw=";
@@ -123,13 +121,6 @@ let
     passthru = old.passthru // {
       inherit kernelModule suite zts;
       tests = zts.areas;
-    };
-
-    # nixpkgs lists platform patterns, but blueprint filters packages by system strings.
-    meta = old.meta // {
-      platforms = lib.filter (
-        system: lib.any (lib.meta.platformMatch (lib.systems.elaborate system)) old.meta.platforms
-      ) lib.platforms.linux;
     };
   });
 in

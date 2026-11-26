@@ -1,7 +1,7 @@
-{ perSystem, ... }:
+{ pkgs, ... }:
 
 let
-  dotfiles = perSystem.self.dotfiles;
+  dotfiles = pkgs.dotfiles;
 in
 
 {

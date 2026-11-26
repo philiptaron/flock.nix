@@ -1,5 +1,3 @@
-{ flake, perSystem, ... }:
-
 {
   networking.hostName = "zebul";
   system.stateVersion = "23.05";
@@ -14,19 +12,19 @@
 
   imports = [
     # Reusable modules from modules/nixos/
-    flake.modules.nixos.bash
-    flake.modules.nixos.boot-analysis
-    flake.modules.nixos.fonts
-    flake.modules.nixos.git
-    flake.modules.nixos.h
-    flake.modules.nixos.kernel-debug
-    flake.modules.nixos.nix
-    flake.modules.nixos.sound
-    flake.modules.nixos.ssh
-    flake.modules.nixos.tmp-per-boot
-    flake.modules.nixos.pki
-    flake.modules.nixos.virtualization
-    flake.modules.nixos.yubikey
+    ../../modules/nixos/bash.nix
+    ../../modules/nixos/boot-analysis.nix
+    ../../modules/nixos/fonts.nix
+    ../../modules/nixos/git.nix
+    ../../modules/nixos/h.nix
+    ../../modules/nixos/kernel-debug
+    ../../modules/nixos/nix.nix
+    ../../modules/nixos/sound.nix
+    ../../modules/nixos/ssh.nix
+    ../../modules/nixos/tmp-per-boot.nix
+    ../../modules/nixos/pki
+    ../../modules/nixos/virtualization.nix
+    ../../modules/nixos/yubikey
 
     # Zebul-specific modules
     ./boot.nix
