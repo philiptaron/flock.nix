@@ -13,6 +13,10 @@ in
   programs.firefox.enable = true;
   programs.firefox.package = pkgs.firefox;
 
+  # Leave out the packages' `doc` outputs: HTML manuals and the like, about 200 MiB, which are on
+  # the web. Man and info pages stay.
+  documentation.doc.enable = false;
+
   # Turn on polkit (ew)
   security.polkit.enable = true;
 
