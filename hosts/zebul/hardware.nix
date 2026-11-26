@@ -1,7 +1,26 @@
 { config, pkgs, ... }:
 
 {
-  hardware.enableRedistributableFirmware = true;
+  # Only the firmware zebul's devices load, instead of all of linux-firmware (840 MiB) and the
+  # rest of `hardware.enableRedistributableFirmware`: the MediaTek MT7922's Wi-Fi and Bluetooth,
+  # and the RTL8125B Ethernet. The NVIDIA driver brings its GSP firmware, and the CPU's microcode
+  # and the wireless regulatory database are below. A device that wants more (the 7950X's
+  # integrated GPU, if it's turned on in the firmware setup) logs "Direct firmware load for <file>
+  # failed"; `modinfo -F firmware <module>` lists what a driver can ask for.
+  hardware.firmware = [
+    (pkgs.runCommand "zebul-firmware" { } ''
+      cd ${pkgs.linux-firmware}/lib/firmware
+      for file in \
+        mediatek/BT_RAM_CODE_MT7922_1_1_hdr.bin \
+        mediatek/WIFI_MT7922_patch_mcu_1_1_hdr.bin \
+        mediatek/WIFI_RAM_CODE_MT7922_1.bin \
+        rtl_nic/rtl8125b-2.fw
+      do
+        install -Dm444 "$file" "$out/lib/firmware/$file"
+      done
+    '')
+  ];
+  hardware.wirelessRegulatoryDatabase = true;
   hardware.cpu.amd.updateMicrocode = true;
 
   # Fan control for MSI X670E NCT6687D chip
