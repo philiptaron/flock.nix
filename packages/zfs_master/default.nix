@@ -11,7 +11,7 @@
 # To move the pin, update `rev`, `date`, and `hash` (`nix flake prefetch github:openzfs/zfs/<rev>`),
 # and `kernelMax` to META's Linux-Maximum (the build checks it), then run the ZTS shards:
 #
-#   nix build .#checks.x86_64-linux.pkgs-zfs-zts-sanity-{1,2,3,4}-of-4
+#   nix build .#zfs_master.zts.sanity.zts-sanity-{1,2,3,4}-of-4
 { pkgs, ... }:
 
 let

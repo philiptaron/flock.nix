@@ -12,7 +12,7 @@
 # out to $out/test_results, but only a passing area keeps $out; for a failing one, the report at
 # the end of the build log names the tests, and the interactive driver can rerun one:
 #
-#   nix run .#checks.x86_64-linux.pkgs-zfs-zts-kernel.driverInteractive
+#   nix run .#zfs_master.tests.zts-kernel.driverInteractive
 {
   pkgs,
   zfs,
