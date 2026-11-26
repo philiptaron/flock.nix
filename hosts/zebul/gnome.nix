@@ -123,8 +123,11 @@ in
   # Use GVFS to provide SMB and NFS mounting in GNOME (plus Trash)
   services.gvfs.enable = true;
 
-  # Enable the GNOME keyring
-  services.gnome.gnome-keyring.enable = true;
+  # oo7 is the Secret Service: libsecret's clients (git's credential helper, `secret-tool`) keep
+  # their secrets in it. It replaces gnome-keyring, which needs gcr 3 where the rest of GNOME is on
+  # gcr 4, and reads gnome-keyring's keyrings in ~/.local/share/keyrings. pam_oo7 unlocks it at
+  # login, through `login`, which GDM's gdm-password stacks.
+  services.oo7.enable = true;
 
   # Enable the GCR SSH agent.
   services.gnome.gcr-ssh-agent.enable = true;
@@ -193,11 +196,7 @@ in
     # https://apps.gnome.org/Nautilus/
     nautilus
 
-    # `seahorse` is an application for managing encryption keys and passwords in the GNOME keyring.
-    # https://wiki.gnome.org/Apps/Seahorse
-    seahorse
-
-    # `secret-tool` (from libsecret) stores and retrieves passwords in the GNOME keyring from the CLI.
+    # `secret-tool` (from libsecret) stores and retrieves passwords in the Secret Service from the CLI.
     # https://gnome.pages.gitlab.gnome.org/libsecret/
     libsecret
 

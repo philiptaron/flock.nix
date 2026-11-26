@@ -67,7 +67,7 @@
             autocorrect = prompt    # if git knows what I meant, prompt for that
 
     [credential]
-            helper = libsecret      # store credentials in GNOME Keyring
+            helper = libsecret      # store credentials in the Secret Service
 
     [credential "https://github.com"]
             username = nobody       # force per-repo credential.username
