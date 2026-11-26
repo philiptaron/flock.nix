@@ -3,6 +3,7 @@
 # fully operational. Gated behind the `dom.webdriver.hide_from_content` pref
 # (default false), so set it to true in about:config / a user.js to activate.
 {
+  ffmpeg-headless,
   firefox-unwrapped,
   lib,
   stdenv,
@@ -29,4 +30,7 @@ let
         prevAttrs.configureFlags;
   });
 in
-wrapFirefox patched { }
+# The wrapper puts FFmpeg on the library path by its major version (`ffmpeg_9`), the full build,
+# since Firefox loads libavcodec by soname. The headless build is the same release and is the
+# system's `ffmpeg`, so Firefox gets that one instead of a second FFmpeg.
+(wrapFirefox.override { ffmpeg_9 = ffmpeg-headless; }) patched { }
