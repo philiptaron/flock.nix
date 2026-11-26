@@ -136,10 +136,6 @@ in
   # not activatable.
   services.upower.enable = true;
 
-  # gnome-shell's calendar server needs evolution-data-server's source
-  # registry; without it the shell logs a failed D-Bus activation at login.
-  services.gnome.evolution-data-server.enable = true;
-
   # Enable discovery of GNOME stuff. We'll try to get a smaller hammer over time.
   # Ideally, each different extension should end up adding its own thing here, I think.
   environment.pathsToLink = [ "/share" ];
@@ -167,10 +163,6 @@ in
     # `gnome-calculator` solves mathematical equations
     # https://wiki.gnome.org/Apps/Calculator
     gnome-calculator
-
-    # `gnome-calendar` is a simple and beautiful calendar application.
-    # https://wiki.gnome.org/Apps/Calendar
-    gnome-calendar
 
     # `gnome-characters` finds and copies any Unicode character by name or code point.
     # https://apps.gnome.org/Characters/
