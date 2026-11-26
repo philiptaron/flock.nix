@@ -6,7 +6,7 @@
 # This module:
 # - Enables git and git-lfs
 # - Places config in /etc/gitconfig (system-wide)
-# - Uses libsecret (GNOME Keyring) for credential storage
+# - Stores credentials in the Secret Service, through the overlay's git-credential-libsecret
 # - Requires commit signing (will error without per-repo user.signingkey)
 # - Does NOT configure user identity (name/email/signing key)
 #
@@ -17,10 +17,6 @@
   # `git` is a distributed version control system.
   # https://git-scm.com/
   programs.git.enable = true;
-
-  programs.git.package = pkgs.git.override {
-    withLibsecret = true;
-  };
 
   # `git-lfs` is used to distribute large files with Git.
   # https://git-lfs.github.com/
@@ -67,7 +63,7 @@
             autocorrect = prompt    # if git knows what I meant, prompt for that
 
     [credential]
-            helper = libsecret      # store credentials in the Secret Service
+            helper = ${pkgs.git-credential-libsecret}/bin/git-credential-libsecret  # the Secret Service
 
     [credential "https://github.com"]
             username = nobody       # force per-repo credential.username
