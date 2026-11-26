@@ -35,10 +35,6 @@
   # https://www.chromium.org/
   chromium,
 
-  # `discord` is an all-in-one cross-platform voice and text chat for ~gamers~
-  # https://discordapp.com/
-  discord,
-
   # `gh` is the command line GitHub client.
   # https://cli.github.com/
   gh,
