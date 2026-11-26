@@ -152,10 +152,6 @@ in
     # https://apps.gnome.org/Apostrophe/
     apostrophe
 
-    # `authenticator` is a TOTP application for GNOME.
-    # https://apps.gnome.org/Authenticator/
-    authenticator
-
     # `dconf-editor` is a GSettings editor for GNOME.
     # https://wiki.gnome.org/Apps/DconfEditor
     dconf-editor
