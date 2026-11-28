@@ -26,7 +26,4 @@
 
   # Let zebul fetch from the binary cache itself instead of having mimas upload everything.
   nix.settings.builders-use-substitutes = true;
-
-  # Let me copy closures here (`nixos-rebuild --target-host`) without a signing key.
-  nix.settings.trusted-users = [ "philip" ];
 }
