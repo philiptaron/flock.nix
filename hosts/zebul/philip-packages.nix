@@ -27,6 +27,10 @@
   # https://openai.com/codex
   codex,
 
+  # `colmena` deploys this flake's NixOS systems, zebul's own included.
+  # https://colmena.cli.rs/
+  colmena,
+
   # `ghostty` is a terminal emulator from Mitchell Hashimoto.
   # https://ghostty.org/
   ghostty,
