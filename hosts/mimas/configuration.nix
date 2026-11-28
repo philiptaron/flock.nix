@@ -23,6 +23,7 @@
 
     # Mimas-specific modules
     ./boot.nix
+    ./deployment.nix
     ./disks.nix
     ./hardware.nix
     ./network.nix
