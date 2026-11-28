@@ -49,6 +49,16 @@
   console.packages = [ pkgs.terminus_font ];
   console.font = "ter-132n"; # Terminus 32px normal
 
+  # Show the boot as bootvine's live tree of systemd jobs instead of scrolling log lines. It starts
+  # in the initrd about a second after the kernel, answers any passphrase prompt in place, and
+  # hands the console over once the display manager takes its terminal. It comes back to show the
+  # shutdown. https://codeberg.org/wvhulle/bootvine
+  services.bootvine.enable = true;
+
+  # bootvine quiets the kernel console while it runs; keep what the kernel prints before it starts
+  # to errors.
+  boot.consoleLogLevel = 3;
+
   # Request 175Hz refresh rate for when NVIDIA takes over from simpledrm.
   # Limine sets the GOP resolution (3840x1600), these params set the refresh rate.
   # The LG 38GL950G EDID has 60Hz as preferred, but we want 175Hz.
