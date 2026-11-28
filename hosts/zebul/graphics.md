@@ -533,3 +533,10 @@ Boot once with `drm.debug=0x14 log_buf_len=64M` appended in the Limine editor, t
 `journalctl -b -k | rg 'mode changed|enable changed|active changed'`: after the fbdev bring-up,
 there should be no such line once cage or gnome-shell is running. cage logs its choice:
 `journalctl -b -u greetd | rg 'Keeping the current mode'`.
+
+### Result (2026-11-28)
+Verified on a boot with `drm.debug=0x14`: the only modesets were simpledrm's and nvidia-drm's
+fbdev bring-up at 6.29s, which can't be avoided. Then cage taking over (6.66s), cage exiting back
+to the console (~14.6s) and mutter taking over (15.2s) were all page flips: no `mode changed`,
+`enable changed`, `active changed` or connector routing on CRTC 200 across 1433 atomic commits
+under cage, 92 in the gap and 6428 under mutter. GNOME runs at 174.971 Hz.
