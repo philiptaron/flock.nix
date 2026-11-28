@@ -27,6 +27,11 @@
   # Join the tailnet (`tailscale up` once, after the first boot).
   services.tailscale.enable = true;
 
+  # Tailscale SSH, which colmena deploys over as root (deployment.nix). The tailnet policy lets my
+  # own devices in as root, and tailscaled answers on the tailnet address before sshd sees it, so
+  # sshd's `PermitRootLogin = "no"` below still holds everywhere else.
+  services.tailscale.extraSetFlags = [ "--ssh" ];
+
   # SSH with keys only (users.nix), so the box can be reached before it's on the tailnet.
   services.openssh = {
     enable = true;
