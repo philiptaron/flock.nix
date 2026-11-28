@@ -5,9 +5,15 @@
   nix.distributedBuilds = true;
   nix.buildMachines = [
     {
-      hostName = "vesper.tail0e0e4.ts.net";
+      # Mac mini (Mac18,5, 12 cores). Over its own sshd as root, whose authorized_keys has this key.
+      hostName = "luna.tail0e0e4.ts.net";
       protocol = "ssh-ng";
       system = "aarch64-darwin";
+      sshUser = "root";
+      sshKey = "/home/philip/.ssh/personal_id_ed25519";
+      maxJobs = 12;
+      # SHA256:s6zaphCWVFQyar/2uOcnSTE5LRUNGJqcdNWu9+6FKCI.
+      publicHostKey = "c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUJFMmlJZHJMM3AzY2pSTWtvaXdSOW1UdzYxUkpkUUt5RzZValhTeTdlVTYK";
     }
     {
       # Shared work box (80-core Ampere, NixOS); keep our share of it modest.
