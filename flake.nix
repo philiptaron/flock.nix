@@ -10,6 +10,13 @@
   inputs.h.inputs.nixpkgs.follows = "nixpkgs";
   inputs.h.inputs.systems.follows = "systems";
 
+  # Colmena deploys the NixOS systems; its flake gives `lib.makeHive`. The tool is nixpkgs' colmena,
+  # which packages/colmena holds to this same release.
+  inputs.colmena.url = "github:nix-community/colmena/v0.5.0";
+  inputs.colmena.inputs.nixpkgs.follows = "nixpkgs";
+  inputs.colmena.inputs.stable.follows = "nixpkgs";
+  inputs.colmena.inputs.flake-utils.inputs.systems.follows = "systems";
+
   # Vim plugins (flake = false means they're just source trees)
   inputs.vim-autoformat.url = "github:Chiel92/vim-autoformat";
   inputs.vim-autoformat.flake = false;
