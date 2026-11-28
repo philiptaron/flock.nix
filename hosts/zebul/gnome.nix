@@ -1,13 +1,16 @@
 { config, pkgs, ... }:
 
 let
-  # System-wide monitors.xml for GDM login screen.
-  # This ensures GDM uses 175Hz instead of the EDID-preferred 60Hz.
+  # System-wide monitors.xml, so mutter runs the monitor at 175Hz instead of the EDID-preferred
+  # 60Hz, the same mode the console and cage are at, and its first commit is a page flip.
   # The monitor may appear on DP-1, DP-2, or DP-3 depending on GPU port assignment.
+  #
+  # The layout mode must be `logical`: mutter's native backend looks configurations up only under
+  # its default layout mode, which is `logical`, so a `physical` one is never used.
   monitorsXml = pkgs.writeText "monitors.xml" ''
     <monitors version="2">
       <configuration>
-        <layoutmode>physical</layoutmode>
+        <layoutmode>logical</layoutmode>
         <logicalmonitor>
           <x>0</x>
           <y>0</y>
@@ -29,7 +32,7 @@ let
         </logicalmonitor>
       </configuration>
       <configuration>
-        <layoutmode>physical</layoutmode>
+        <layoutmode>logical</layoutmode>
         <logicalmonitor>
           <x>0</x>
           <y>0</y>
@@ -51,7 +54,7 @@ let
         </logicalmonitor>
       </configuration>
       <configuration>
-        <layoutmode>physical</layoutmode>
+        <layoutmode>logical</layoutmode>
         <logicalmonitor>
           <x>0</x>
           <y>0</y>
@@ -225,8 +228,8 @@ in
     pkgs.xdg-desktop-portal-gtk
   ];
 
-  # System-wide monitors.xml for GDM to use 175Hz refresh rate.
-  # Mutter reads from g_get_system_config_dirs() which includes /etc/xdg/.
+  # Mutter reads ~/.config/monitors.xml first, then this one: g_get_system_config_dirs() includes
+  # /etc/xdg/.
   # See mutter/src/backends/meta-monitor-config-store.c
   environment.etc."xdg/monitors.xml".source = monitorsXml;
 }
