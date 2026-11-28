@@ -47,7 +47,7 @@
   console.enable = true;
   console.earlySetup = true;
   console.packages = [ pkgs.terminus_font ];
-  console.font = "ter-132n"; # Terminus 32px normal
+  console.font = "ter-120n"; # Terminus 20px normal: 384x80 characters on the 3840x1600 screen
 
   # Show the boot as bootvine's live tree of systemd jobs instead of scrolling log lines. It starts
   # in the initrd about a second after the kernel, answers any passphrase prompt in place, and
