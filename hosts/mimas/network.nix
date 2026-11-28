@@ -1,0 +1,42 @@
+{
+  # Networking through systemd-networkd, not the scripted NixOS networking.
+  networking.useNetworkd = true;
+  systemd.network.enable = true;
+  networking.useDHCP = false;
+
+  # DHCP on any Ethernet port: the onboard I226-V, or a USB adapter.
+  systemd.network.networks."ether-uses-dhcp" = {
+    matchConfig.Type = "ether";
+    matchConfig.Name = "e*";
+    networkConfig.DHCP = "yes";
+    dhcpV4Config.UseMTU = true;
+  };
+
+  # Wi-Fi (the AX211). iwd associates and networkd does DHCP. The passphrase goes in
+  # /var/lib/iwd/<SSID>.psk, outside the Nix store; `iwctl station wlan0 connect <SSID>` writes it.
+  networking.wireless.iwd.enable = true;
+  systemd.network.networks."wlan-uses-dhcp" = {
+    matchConfig.Type = "wlan";
+    networkConfig.DHCP = "yes";
+  };
+
+  # Online is any one link up, wired or Wi-Fi. Waiting for every link held boot for wait-online's
+  # full two minutes whenever an Ethernet port (the onboard one, or the hub's) had no cable.
+  systemd.network.wait-online.anyInterface = true;
+
+  # Join the tailnet (`tailscale up` once, after the first boot).
+  services.tailscale.enable = true;
+
+  # SSH with keys only (users.nix), so the box can be reached before it's on the tailnet.
+  services.openssh = {
+    enable = true;
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+    };
+  };
+
+  networking.firewall.enable = true;
+  networking.nftables.enable = true;
+}
