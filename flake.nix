@@ -105,18 +105,22 @@
 
       inherit nixosModules;
 
-      nixosConfigurations.zebul = lib.nixosSystem {
-        modules = [
-          ./hosts/zebul/configuration.nix
-          {
-            nixpkgs.overlays = [ overlay ];
-            # The options documentation evaluates its options with `pkgs.buildPackages.nix`, which
-            # the overlay poisons, and nothing outside nixpkgs can pick a Nix for it. That takes
-            # `man configuration.nix` and `nixos-help` with it.
-            documentation.nixos.enable = false;
-          }
-        ];
-      };
+      # Every hosts/<name>/configuration.nix as the NixOS system <name>.
+      nixosConfigurations = lib.mapAttrs (
+        host: _:
+        lib.nixosSystem {
+          modules = [
+            ./hosts/${host}/configuration.nix
+            {
+              nixpkgs.overlays = [ overlay ];
+              # The options documentation evaluates its options with `pkgs.buildPackages.nix`, which
+              # the overlay poisons, and nothing outside nixpkgs can pick a Nix for it. That takes
+              # `man configuration.nix` and `nixos-help` with it.
+              documentation.nixos.enable = false;
+            }
+          ];
+        }
+      ) (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./hosts));
 
       # The whole package set, with the overlay, so `nix build .#<name>` reaches any of it.
       legacyPackages = eachSystem lib.id;
