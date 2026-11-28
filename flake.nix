@@ -100,22 +100,33 @@
 
       inherit nixosModules;
 
-      # Every hosts/<name>/configuration.nix as the NixOS system <name>.
-      nixosConfigurations = lib.mapAttrs (
-        host: _:
-        lib.nixosSystem {
-          modules = [
-            ./hosts/${host}/configuration.nix
-            {
-              nixpkgs.overlays = [ overlay ];
-              # The options documentation evaluates its options with `pkgs.buildPackages.nix`, which
-              # the overlay poisons, and nothing outside nixpkgs can pick a Nix for it. That takes
-              # `man configuration.nix` and `nixos-help` with it.
-              documentation.nixos.enable = false;
-            }
-          ];
+      # Every hosts/<name>/configuration.nix as the colmena node <name>. Each sets its own
+      # `nixpkgs.hostPlatform` and `nixpkgs.config`, so `meta.nixpkgs` only gives the evaluator its
+      # lib and NixOS. The overlay goes in `defaults` alone: colmena puts `meta.nixpkgs`' overlays
+      # into every node too, and the two would stack.
+      colmenaHive = inputs.colmena.lib.makeHive (
+        {
+          meta.nixpkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
+          defaults = {
+            nixpkgs.overlays = [ overlay ];
+            # The options documentation evaluates its options with `pkgs.buildPackages.nix`, which
+            # the overlay poisons, and nothing outside nixpkgs can pick a Nix for it. That takes
+            # `man configuration.nix` and `nixos-help` with it.
+            documentation.nixos.enable = false;
+
+            # What `lib.nixosSystem` would set, which colmena calls eval-config.nix without.
+            nixpkgs.flake.source = inputs.nixpkgs.outPath;
+            system.nixos.versionSuffix = inputs.nixpkgs.lib.trivial.versionSuffix;
+            system.nixos.revision = inputs.nixpkgs.rev;
+          };
         }
-      ) (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./hosts));
+        // lib.mapAttrs (host: _: { imports = [ ./hosts/${host}/configuration.nix ]; }) (
+          lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./hosts)
+        )
+      );
+
+      # The colmena nodes are whole NixOS systems, for `nixos-rebuild` and the checks.
+      nixosConfigurations = inputs.self.colmenaHive.nodes;
 
       # The whole package set, with the overlay, so `nix build .#<name>` reaches any of it.
       legacyPackages = eachSystem lib.id;
