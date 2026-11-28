@@ -500,3 +500,36 @@ From `mutter/main:src/core/util.c`, set via `MUTTER_DEBUG` environment variable:
 ### Current Status
 Debug logging enabled. Next boot will show atomic commits and mutter mode selection
 to identify exactly when/why the GDM startup pause occurs.
+
+## Greeter Handoff Investigation (2026-11-28)
+
+### Problem
+GDM was replaced by greetd with ReGreet in the cage kiosk compositor. The chain from the console
+to the GNOME session is now console → cage → console → mutter. Every step should be a page flip
+at 3840x1600@175, with no modeset.
+
+### Findings
+- The console is at the `video=` mode, 174.97 Hz: the probe helper tags it USERDEF and the fbdev
+  client picks the cmdline mode first (`drm_client_modeset.c`, `drm_connector_pick_cmdline_mode`).
+- cage v0.3.1 always sets `wlr_output_preferred_mode()` (`output.c:283-300`), and wlroots 0.20.2
+  takes "preferred" to mean only `DRM_MODE_TYPE_PREFERRED`, the EDID's 59.99 Hz mode. That made
+  cage's first commit a modeset. wlroots itself reads the CRTC's current mode when the connector
+  appears; only cage threw it away.
+- wlroots' first commit always carries ALLOW_MODESET, but the kernel compares mode contents
+  (`drm_mode_equal`), not blob IDs. With the same mode, CRTC and routing, it's a flip.
+- When cage exits, wlroots leaves the CRTCs on (`backend/drm/backend.c`: "leave CRTCs on"), and
+  with `nvidia_drm.fbdev=1` nvidia-drm skips its disable-all when master is dropped. fbcon then
+  restores the console's mode, a flip if everything agrees on 175.
+- Mutter 51.1 ignored monitors.xml entirely: the native backend always looks configs up as
+  `logical` (`meta_monitor_manager_native_get_default_layout_mode`), and the file said
+  `physical`, so mutter fell back to the preferred 59.99 Hz. GNOME had been running at 60 Hz.
+
+### Fixes Applied
+- `packages/cage`: an output that comes up lit keeps the mode on its CRTC.
+- monitors.xml (system and `~/.config`): `<layoutmode>logical</layoutmode>`.
+
+### Verifying
+Boot once with `drm.debug=0x14 log_buf_len=64M` appended in the Limine editor, then
+`journalctl -b -k | rg 'mode changed|enable changed|active changed'`: after the fbdev bring-up,
+there should be no such line once cage or gnome-shell is running. cage logs its choice:
+`journalctl -b -u greetd | rg 'Keeping the current mode'`.

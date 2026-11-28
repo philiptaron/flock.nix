@@ -1,0 +1,81 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 28 Nov 2026 14:50:55 -0800
+Subject: [PATCH] output: keep the mode the output is already showing
+
+When an output comes up lit, because the console or the compositor before
+cage left a mode on its CRTC, cage replaced that mode with the output's
+preferred one. The preferred mode is the EDID's first detailed timing,
+which is often not what the console was showing (a video= mode on the
+kernel command line, or a higher refresh rate), so cage's first commit
+was a modeset and the screen blanked while the monitor resynced.
+
+Keep the current mode when there is one. wlroots reads it from the CRTC
+when the connector appears, so committing it again changes nothing in
+the kernel's mode, and the first commit is a page flip. An output that
+comes up dark still gets its preferred mode.
+---
+ output.c | 39 +++++++++++++++++++++++++++++++++++----
+ 1 file changed, 35 insertions(+), 4 deletions(-)
+
+diff --git a/output.c b/output.c
+index 9f2a708d87e21..306908df0c2b8 100644
+--- a/output.c
++++ b/output.c
+@@ -231,6 +231,31 @@ handle_output_destroy(struct wl_listener *listener, void *data)
+ 	output_destroy(output);
+ }
+ 
++/* The mode the output is already showing, if it is lit: what the console or the
++ * previous compositor left on the CRTC. Committing it again is a page flip, where
++ * any other mode is a modeset that blanks the screen. */
++static struct wlr_output_mode *
++output_current_mode(struct wlr_output *wlr_output)
++{
++	if (!wlr_output->enabled) {
++		return NULL;
++	}
++	if (wlr_output->current_mode) {
++		return wlr_output->current_mode;
++	}
++
++	/* The backend found no listed mode identical to the CRTC's, so it
++	 * recorded a custom one; look for a listed mode at the same rate. */
++	struct wlr_output_mode *mode;
++	wl_list_for_each (mode, &wlr_output->modes, link) {
++		if (mode->width == wlr_output->width && mode->height == wlr_output->height &&
++		    mode->refresh == wlr_output->refresh) {
++			return mode;
++		}
++	}
++	return NULL;
++}
++
+ void
+ handle_new_output(struct wl_listener *listener, void *data)
+ {
+@@ -282,14 +307,20 @@ handle_new_output(struct wl_listener *listener, void *data)
+ 	struct wlr_output_state state = {0};
+ 	wlr_output_state_set_enabled(&state, true);
+ 	if (!wl_list_empty(&wlr_output->modes)) {
+-		struct wlr_output_mode *preferred_mode = wlr_output_preferred_mode(wlr_output);
+-		if (preferred_mode) {
+-			wlr_output_state_set_mode(&state, preferred_mode);
++		struct wlr_output_mode *initial_mode = output_current_mode(wlr_output);
++		if (initial_mode) {
++			wlr_log(WLR_INFO, "Keeping the current mode of output %s: %dx%d@%.3f Hz", wlr_output->name,
++				initial_mode->width, initial_mode->height, initial_mode->refresh / 1000.0);
++		} else {
++			initial_mode = wlr_output_preferred_mode(wlr_output);
++		}
++		if (initial_mode) {
++			wlr_output_state_set_mode(&state, initial_mode);
+ 		}
+ 		if (!wlr_output_test_state(wlr_output, &state)) {
+ 			struct wlr_output_mode *mode;
+ 			wl_list_for_each (mode, &wlr_output->modes, link) {
+-				if (mode == preferred_mode) {
++				if (mode == initial_mode) {
+ 					continue;
+ 				}
+ 
