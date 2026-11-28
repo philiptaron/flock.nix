@@ -122,6 +122,14 @@ in
   # with cage, so there is nothing to wait for.
   systemd.services.greetd.serviceConfig.Type = lib.mkForce "simple";
 
+  # When cage exits after login, the kernel puts tty1's text console back up until mutter draws,
+  # about a second later. Clear it and hide its cursor first, so that second is plain black.
+  systemd.services.greetd.serviceConfig.ExecStartPre = [
+    (pkgs.writeShellScript "greetd-blank-tty1" ''
+      printf '\033[?25l\033[H\033[2J\033[3J' > /dev/tty1
+    '')
+  ];
+
   # Turn on GNOME systemd packages
   systemd.packages = [
     pkgs.gnome-session
