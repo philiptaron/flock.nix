@@ -112,8 +112,24 @@ in
       };
     };
 
-    # Enable the GNOME Desktop Environment (minimal!)
-    sessionPackages = [ pkgs.gnome-session.sessions ];
+    # Enable the GNOME Desktop Environment (minimal!), with the session's output in the journal.
+    # greetd starts the session with its output on tty1, and gnome-session's first line ("Starting
+    # GNOME session target") landed there just as the kernel put tty1 back up between cage and
+    # mutter. GDM's gdm-wayland-session did this for us. systemd-cat execs gnome-session once it has
+    # connected the output, so gnome-session is still the session's process.
+    sessionPackages = [
+      (pkgs.runCommand "gnome-session-sessions-in-journal"
+        { passthru.providedSessions = pkgs.gnome-session.sessions.providedSessions; }
+        ''
+          mkdir -p $out/share/wayland-sessions
+          # Only the Exec line: TryExec has to stay a bare path.
+          sed 's|^Exec=|Exec=${lib.getExe' pkgs.systemd "systemd-cat"} --identifier=gnome-session |' \
+            ${pkgs.gnome-session.sessions}/share/wayland-sessions/gnome.desktop \
+            > $out/share/wayland-sessions/gnome.desktop
+          grep -q '^Exec=.*systemd-cat' $out/share/wayland-sessions/gnome.desktop
+        ''
+      )
+    ];
   };
 
   # Start greetd as soon as it's ordered to, the moment bootvine hands the console over. The module's
