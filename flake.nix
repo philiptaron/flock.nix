@@ -3,23 +3,12 @@
   nixConfig.commit-lockfile-summary = "flake.nix: update the lockfile";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs";
-
-  # Nixpkgs 26.11 dropped x86_64-darwin; 26.05 gets security fixes through the end of 2026.
-  # selene (an Intel Mac) builds from this instead of `nixpkgs`.
-  inputs.nixpkgs-darwin.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
   inputs.systems.url = "github:nix-systems/default";
 
   # My version of the h tool
   inputs.h.url = "github:philiptaron/h";
   inputs.h.inputs.nixpkgs.follows = "nixpkgs";
   inputs.h.inputs.systems.follows = "systems";
-
-  # nix-systems/default dropped x86_64-darwin, so h-darwin needs its own systems list.
-  inputs.systems-darwin.url = "github:nix-systems/x86_64-darwin";
-
-  inputs.h-darwin.url = "github:philiptaron/h";
-  inputs.h-darwin.inputs.nixpkgs.follows = "nixpkgs-darwin";
-  inputs.h-darwin.inputs.systems.follows = "systems-darwin";
 
   # Vim plugins (flake = false means they're just source trees)
   inputs.vim-autoformat.url = "github:Chiel92/vim-autoformat";
@@ -71,11 +60,10 @@
 
       overlay = import ./overlays/default.nix { inherit inputs; };
 
-      # x86_64-darwin builds from `nixpkgs-darwin`, everything else from `nixpkgs`.
-      systems = import inputs.systems ++ import inputs.systems-darwin;
+      systems = import inputs.systems;
       pkgsFor =
         system:
-        import (if system == "x86_64-darwin" then inputs.nixpkgs-darwin else inputs.nixpkgs) {
+        import inputs.nixpkgs {
           inherit system;
           config.allowUnfree = true;
           overlays = [ overlay ];

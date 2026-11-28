@@ -8,8 +8,6 @@
 # is named after (`h-shell-init`, `up`, `up-shell-init`, and `h` itself if need be) comes through
 # unchanged, so without identities this is h as it comes. The NixOS module (modules/nixos/h.nix)
 # and the darwin bundle give them.
-#
-# The h flake builds for nix-systems/default, which has no x86_64-darwin; that comes from h-darwin.
 {
   inputs,
   lib,
@@ -20,7 +18,7 @@
 
 let
   inherit (stdenv.hostPlatform) system;
-  h = (inputs.h.packages.${system} or inputs.h-darwin.packages.${system}).default;
+  h = inputs.h.packages.${system}.default;
 
   wrap = name: identity: ''
     makeWrapper ${h}/bin/h $out/bin/${name} \
