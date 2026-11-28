@@ -89,8 +89,20 @@ in
   };
 
   services.displayManager = {
-    # Enable the GNOME display manager (gdm).
-    gdm.enable = true;
+    # Log in through greetd, with ReGreet as its greeter in the cage kiosk compositor, so the
+    # handover from bootvine's boot tree is straight into Wayland. GDM is gone, and with it GNOME
+    # Shell's screen lock: gnome-shell only offers to lock when GDM answers on D-Bus
+    # (`canLock()` in js/misc/loginManager.js).
+    regreet = {
+      enable = true;
+
+      # GDM sets these from the session's `DesktopNames`; ReGreet sets only XDG_SESSION_TYPE, and
+      # gnome-session doesn't fill them in. GNOME's autostart entries and portals key on them.
+      settings.env = {
+        XDG_CURRENT_DESKTOP = "GNOME";
+        XDG_SESSION_DESKTOP = "gnome";
+      };
+    };
 
     # Enable the GNOME Desktop Environment (minimal!)
     sessionPackages = [ pkgs.gnome-session.sessions ];
@@ -126,7 +138,7 @@ in
   # oo7 is the Secret Service: libsecret's clients (git's credential helper, `secret-tool`) keep
   # their secrets in it. It replaces gnome-keyring, which needs gcr 3 where the rest of GNOME is on
   # gcr 4, and reads gnome-keyring's keyrings in ~/.local/share/keyrings. pam_oo7 unlocks it at
-  # login, through `login`, which GDM's gdm-password stacks.
+  # login, through `login`, which greetd's PAM service stacks.
   services.oo7.enable = true;
 
   # Enable the GCR SSH agent.
