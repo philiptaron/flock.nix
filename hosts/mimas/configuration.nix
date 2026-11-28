@@ -20,6 +20,7 @@
     ../../modules/nixos/bash.nix
     ../../modules/nixos/nix.nix
     ../../modules/nixos/ssh.nix
+    ../../modules/nixos/userborn.nix
 
     # Mimas-specific modules
     ./boot.nix

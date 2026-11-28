@@ -23,6 +23,7 @@
     ../../modules/nixos/ssh.nix
     ../../modules/nixos/tmp-per-boot.nix
     ../../modules/nixos/pki
+    ../../modules/nixos/userborn.nix
     ../../modules/nixos/virtualization.nix
     ../../modules/nixos/yubikey
 
