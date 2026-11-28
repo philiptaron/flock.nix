@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   # System-wide monitors.xml, so mutter runs the monitor at 175Hz instead of the EDID-preferred
@@ -110,6 +115,12 @@ in
     # Enable the GNOME Desktop Environment (minimal!)
     sessionPackages = [ pkgs.gnome-session.sessions ];
   };
+
+  # Start greetd as soon as it's ordered to, the moment bootvine hands the console over. The module's
+  # `Type=idle` keeps boot messages off a text greeter by holding it back while jobs are pending,
+  # for up to 5 seconds, which it always took. bootvine keeps the console quiet, and ReGreet draws
+  # with cage, so there is nothing to wait for.
+  systemd.services.greetd.serviceConfig.Type = lib.mkForce "simple";
 
   # Turn on GNOME systemd packages
   systemd.packages = [
