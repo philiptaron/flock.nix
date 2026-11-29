@@ -539,6 +539,11 @@ zebul now logs in through tuigreet, a text greeter on tty1, so cage is gone from
 `packages/cage` with it. The chain is console (bootvine, tty12) → console (tuigreet, tty1) →
 mutter: a switch between text consoles, then the console → mutter flip verified below.
 
+Later the same day the session became Canoe (`hosts/zebul/canoe.nix`) in place of GNOME, so the
+last step is console → Canoe. `packages/canoe` carries a patch for the same reasons cage's had:
+smithay turned every connector off when it opened the device, and Canoe set the EDID-preferred
+60Hz mode. Not verified with `drm.debug` yet.
+
 ### Result (2026-11-28)
 Verified on a boot with `drm.debug=0x14`: the only modesets were simpledrm's and nvidia-drm's
 fbdev bring-up at 6.29s, which can't be avoided. Then cage taking over (6.66s), cage exiting back
