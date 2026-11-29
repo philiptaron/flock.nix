@@ -9,12 +9,12 @@
   boot.loader.limine.style.interface.resolution = "3840x1600"; # Bootloader menu
   boot.loader.efi.canTouchEfiVariables = true;
 
-  # Draw the menu in the kernel console's font: Terminus 8x16, built into Limine (./limine), at its
-  # own size and with no gap between glyphs, as fbcon draws it. Limine would otherwise double it
-  # from 2560x1440 up and put a pixel between glyphs.
+  # Draw the menu in the kernel console's font: Terminus 8x16, built into Limine (./limine), with no
+  # gap between glyphs, as fbcon draws it. It's doubled, since 8x16 is too small to read a menu in
+  # on the 3840x1600 screen; that's also Limine's own default from 2560x1440 up.
   boot.loader.limine.package = pkgs.callPackage ./limine { };
   boot.loader.limine.style.graphicalTerminal.font = {
-    scale = "1x1";
+    scale = "2x2";
     spacing = 0;
   };
 
