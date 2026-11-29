@@ -5,8 +5,8 @@
 # - Forwards COLORTERM to enable truecolor on remote hosts
 {
   # Disable SSH_ASKPASS so that missing credentials fail with an error instead
-  # of popping up an ugly X11 dialog. Credentials should be in the ssh-agent
-  # or GNOME Keyring; if they're not, fail fast so we know to fix the config.
+  # of popping up an ugly X11 dialog. Credentials should be in the ssh-agent;
+  # if they're not, fail fast so we know to fix the config.
   programs.ssh.enableAskPassword = false;
 
   # Forward COLORTERM to remote hosts so they know the terminal supports
