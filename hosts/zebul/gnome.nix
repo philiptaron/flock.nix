@@ -97,25 +97,10 @@ in
   };
 
   services.displayManager = {
-    # Log in through greetd, with ReGreet as its greeter in the cage kiosk compositor, so the
-    # handover from bootvine's boot tree is straight into Wayland. GDM is gone, and with it GNOME
-    # Shell's screen lock: gnome-shell only offers to lock when GDM answers on D-Bus
-    # (`canLock()` in js/misc/loginManager.js).
-    regreet = {
-      enable = true;
-
-      # GDM sets these from the session's `DesktopNames`; ReGreet sets only XDG_SESSION_TYPE, and
-      # gnome-session doesn't fill them in. GNOME's autostart entries and portals key on them.
-      settings.env = {
-        XDG_CURRENT_DESKTOP = "GNOME";
-        XDG_SESSION_DESKTOP = "gnome";
-      };
-    };
-
     # Enable the GNOME Desktop Environment (minimal!), with the session's output in the journal.
     # greetd starts the session with its output on tty1, and gnome-session's first line ("Starting
-    # GNOME session target") landed there just as the kernel put tty1 back up between cage and
-    # mutter. GDM's gdm-wayland-session did this for us. systemd-cat execs gnome-session once it has
+    # GNOME session target") landed there in the moment before mutter draws. GDM's
+    # gdm-wayland-session did this for us. systemd-cat execs gnome-session once it has
     # connected the output, so gnome-session is still the session's process.
     sessionPackages = [
       (pkgs.runCommand "gnome-session-sessions-in-journal"
@@ -132,19 +117,40 @@ in
     ];
   };
 
+  # Log in through greetd with tuigreet, a text greeter on tty1, in the console's font, so the boot
+  # goes from bootvine's tree to the login and on to GNOME with no compositor in between: bootvine
+  # (tty12) to tuigreet (tty1) is a switch between text consoles, and tty1 to mutter is a page flip.
+  # tuigreet sets XDG_SESSION_TYPE, XDG_SESSION_DESKTOP and, from the session's DesktopNames,
+  # XDG_CURRENT_DESKTOP, and clears tty1 and hides its cursor before the session starts. greetd's
+  # PAM service stacks `login`, so pam_oo7 still unlocks the Secret Service.
+  #
+  # Without GDM, GNOME Shell doesn't offer to lock the screen: it only does when GDM answers on
+  # D-Bus (`canLock()` in js/misc/loginManager.js).
+  services.greetd = {
+    enable = true;
+    useTextGreeter = true;
+    settings.default_session.command = lib.concatStringsSep " " [
+      (lib.getExe pkgs.tuigreet)
+      "--time"
+      "--remember"
+      "--remember-session"
+      "--asterisks"
+    ];
+  };
+
+  # Where tuigreet's --remember and --remember-session keep the last user and session.
+  systemd.tmpfiles.rules = [ "d /var/cache/tuigreet 0755 greeter greeter -" ];
+
   # Start greetd as soon as it's ordered to, the moment bootvine hands the console over. The module's
   # `Type=idle` keeps boot messages off a text greeter by holding it back while jobs are pending,
-  # for up to 5 seconds, which it always took. bootvine keeps the console quiet, and ReGreet draws
-  # with cage, so there is nothing to wait for.
+  # for up to 5 seconds, which it always took. bootvine keeps systemd's status lines off the console
+  # for the rest of the boot, even after it hands over, and the kernel's console messages are kept
+  # to errors (boot.nix), so there is nothing to wait for.
   systemd.services.greetd.serviceConfig.Type = lib.mkForce "simple";
 
-  # When cage exits after login, the kernel puts tty1's text console back up until mutter draws,
-  # about a second later. Clear it and hide its cursor first, so that second is plain black.
-  systemd.services.greetd.serviceConfig.ExecStartPre = [
-    (pkgs.writeShellScript "greetd-blank-tty1" ''
-      printf '\033[?25l\033[H\033[2J\033[3J' > /dev/tty1
-    '')
-  ];
+  # AccountsService gives GNOME Shell and Settings your name and picture. GDM's module, and then
+  # ReGreet's, turned it on.
+  services.accounts-daemon.enable = true;
 
   # Turn on GNOME systemd packages
   systemd.packages = [
