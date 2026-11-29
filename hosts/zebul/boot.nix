@@ -9,6 +9,15 @@
   boot.loader.limine.style.interface.resolution = "3840x1600"; # Bootloader menu
   boot.loader.efi.canTouchEfiVariables = true;
 
+  # Draw the menu in the kernel console's font: Terminus 8x16, built into Limine (./limine), at its
+  # own size and with no gap between glyphs, as fbcon draws it. Limine would otherwise double it
+  # from 2560x1440 up and put a pixel between glyphs.
+  boot.loader.limine.package = pkgs.callPackage ./limine { };
+  boot.loader.limine.style.graphicalTerminal.font = {
+    scale = "1x1";
+    spacing = 0;
+  };
+
   # Allow editing an entry's kernel command line in the Limine menu. This is the way in when sudo
   # can't be used (it takes a YubiKey touch): append `systemd.unit=rescue.target` and log in with
   # the root password. `init=/bin/sh` is no good here, since without udev there's no USB keyboard.
