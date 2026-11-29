@@ -534,6 +534,11 @@ Boot once with `drm.debug=0x14 log_buf_len=64M` appended in the Limine editor, t
 there should be no such line once cage or gnome-shell is running. cage logs its choice:
 `journalctl -b -u greetd | rg 'Keeping the current mode'`.
 
+### Superseded (2026-11-28)
+zebul now logs in through tuigreet, a text greeter on tty1, so cage is gone from the chain and
+`packages/cage` with it. The chain is console (bootvine, tty12) → console (tuigreet, tty1) →
+mutter: a switch between text consoles, then the console → mutter flip verified below.
+
 ### Result (2026-11-28)
 Verified on a boot with `drm.debug=0x14`: the only modesets were simpledrm's and nvidia-drm's
 fbdev bring-up at 6.29s, which can't be avoided. Then cage taking over (6.66s), cage exiting back

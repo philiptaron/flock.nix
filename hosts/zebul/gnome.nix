@@ -7,7 +7,7 @@
 
 let
   # System-wide monitors.xml, so mutter runs the monitor at 175Hz instead of the EDID-preferred
-  # 60Hz, the same mode the console and cage are at, and its first commit is a page flip.
+  # 60Hz, the same mode the console is at, and its first commit is a page flip.
   # The monitor may appear on DP-1, DP-2, or DP-3 depending on GPU port assignment.
   #
   # The layout mode must be `logical`: mutter's native backend looks configurations up only under
