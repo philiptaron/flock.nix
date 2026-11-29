@@ -49,6 +49,21 @@ rustPlatform.buildRustPackage (finalAttrs: {
     hash = "sha256-zUKTUbhbGgX1IJhXqHpUQhsFU8OVXqYfVA32n4GZhnA=";
   };
 
+  # Patches we carry, exported from commits on the keep-current-mode branch of the `h` clone of
+  # roblillack/canoe. To change one, or carry them to a new version:
+  # 1. `h go roblillack/canoe` and `git switch keep-current-mode`; if that's gone,
+  #    `git switch -c keep-current-mode v${finalAttrs.version}` and `git am` the patches here,
+  # 2. commit a change, or rebase onto the new version's tag,
+  # 3. and export them over the files here with
+  #    `git -c format.signoff=false format-patch v${finalAttrs.version} --no-numbered --zero-commit --no-signature`.
+  #
+  # - 0001 keeps the mode the console left on the monitor, so canoe's first frame is a page flip
+  #   rather than a modeset: zebul's console runs at 175Hz (`video=` in hosts/zebul/boot.nix), and
+  #   the monitor's preferred mode is 60Hz.
+  patches = [
+    ./0001-udev-keep-the-mode-the-console-left-on-an-output.patch
+  ];
+
   cargoHash = "sha256-E9z0krSG/15ziMDd4v8PUYzkVMeFrGEFci2Hg8ldUqI=";
 
   nativeBuildInputs = [
