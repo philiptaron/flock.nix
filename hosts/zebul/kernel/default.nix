@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 {
   boot.kernelPackages = pkgs.linuxKernel.packages.linux_7_3;
@@ -14,5 +14,18 @@
       name = "hda/intel: denylist codec-less HDA controller on MSI X670E Carbon";
       patch = ./0001-hda-intel-denylist-x670e-carbon.patch;
     }
+
+    # Build Terminus 8x16 into the kernel, and draw the console in it from the kernel's first line
+    # on. setfont can't do that: the console starts in a built-in font until systemd-vconsole-setup
+    # runs, and fbcon goes back to a built-in font whenever it moves to a new framebuffer, as when
+    # nvidia-drm takes over from simpledrm. With the font built in, the console, and bootvine on it,
+    # is in one font throughout. The patch is generated: see terminus-8x16/default.nix.
+    {
+      name = "lib/fonts: add Terminus 8x16 font";
+      patch = pkgs.callPackage ./terminus-8x16 { };
+      structuredExtraConfig.FONT_TER8x16 = lib.kernel.yes;
+    }
   ];
+
+  boot.kernelParams = [ "fbcon=font:TER8x16" ];
 }

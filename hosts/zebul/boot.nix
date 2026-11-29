@@ -44,10 +44,10 @@
   # mid-mount; that modprobe took 1.5s during the udev coldplug storm.
   boot.initrd.kernelModules = [ "ext4" ];
 
+  # The console font is built into the kernel (kernel/default.nix: Terminus 8x16, 480x100 characters
+  # on the 3840x1600 screen), so no font is set here: setfont would only swap it for itself.
   console.enable = true;
   console.earlySetup = true;
-  console.packages = [ pkgs.terminus_font ];
-  console.font = "ter-120n"; # Terminus 20px normal: 384x80 characters on the 3840x1600 screen
 
   # Show the boot as bootvine's live tree of systemd jobs instead of scrolling log lines. It starts
   # in the initrd about a second after the kernel, answers any passphrase prompt in place, and

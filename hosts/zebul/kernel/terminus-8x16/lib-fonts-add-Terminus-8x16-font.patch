@@ -1,0 +1,105 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 28 Nov 2026 15:53:13 -0800
+Subject: [PATCH] lib/fonts: add Terminus 8x16 font
+
+The kernel has Terminus at 10x18 and 16x32, but not at 8x16, the size
+of the VGA font and of most console fonts that userspace loads. A
+system that loads Terminus 8x16 with setfont starts in a different font
+until it does, and goes back to the built-in font whenever fbcon moves
+to a new framebuffer, such as when a DRM driver replaces simpledrm.
+
+Add Terminus 8x16 (ter-i16n from Terminus 4.49.1, the IBM code page 437
+set). It is in CP437 order like the other built-in fonts, so the
+kernel's default Unicode map draws it as setfont would, and it can be
+chosen with fbcon=font:TER8x16.
+
+Terminus 4.x is under the SIL Open Font License 1.1, unlike the earlier
+releases the other Terminus fonts here came from.
+---
+ include/linux/font.h |  1 +
+ lib/fonts/Kconfig    | 12 ++++++++++++
+ lib/fonts/Makefile   |  1 +
+ lib/fonts/font.h     |  1 +
+ lib/fonts/fonts.c    |  3 +++
+ 5 files changed, 18 insertions(+)
+
+diff --git a/include/linux/font.h b/include/linux/font.h
+index 5e1cf9830084d..3989e27167d3a 100644
+--- a/include/linux/font.h
++++ b/include/linux/font.h
+@@ -159,6 +159,7 @@ extern const struct font_desc font_mini_4x6;
+ extern const struct font_desc font_pearl_8x8;
+ extern const struct font_desc font_sun_12x22;
+ extern const struct font_desc font_sun_8x16;
++extern const struct font_desc font_ter_8x16;
+ extern const struct font_desc font_ter_10x18;
+ extern const struct font_desc font_ter_16x32;
+ extern const struct font_desc font_vga_6x11;
+diff --git a/lib/fonts/Kconfig b/lib/fonts/Kconfig
+index 7d03823e46dc4..3ee328ee05606 100644
+--- a/lib/fonts/Kconfig
++++ b/lib/fonts/Kconfig
+@@ -112,6 +112,17 @@ config FONT_SUN12x22
+ 	  big letters (like the letters used in the SPARC PROM). If the
+ 	  standard font is unreadable for you, say Y, otherwise say N.
+ 
++config FONT_TER8x16
++	bool "Terminus 8x16 font"
++	depends on FRAMEBUFFER_CONSOLE || DRM_PANIC
++	depends on !SPARC && FONTS || SPARC
++	help
++	  Terminus Font is a clean, fixed width bitmap font, designed
++	  for long (8 and more hours per day) work with computers.
++	  This is the 8x16 version, the same cell size as the VGA 8x16
++	  font, so it fits as many characters on the screen.
++	  If you want Terminus in the standard cell size, say Y, otherwise say N.
++
+ config FONT_TER10x18
+ 	bool "Terminus 10x18 font (not supported by all drivers)"
+ 	depends on FRAMEBUFFER_CONSOLE || DRM_PANIC
+@@ -151,6 +162,7 @@ config FONT_AUTOSELECT
+ 	depends on !FONT_SUN8x16
+ 	depends on !FONT_SUN12x22
+ 	depends on !FONT_10x18
++	depends on !FONT_TER8x16
+ 	depends on !FONT_TER10x18
+ 	depends on !FONT_TER16x32
+ 	depends on !FONT_6x8
+diff --git a/lib/fonts/Makefile b/lib/fonts/Makefile
+index 7202a70a56ef0..d6bcd01249dad 100644
+--- a/lib/fonts/Makefile
++++ b/lib/fonts/Makefile
+@@ -17,6 +17,7 @@ font-$(CONFIG_FONT_MINI_4x6)  += font_mini_4x6.o
+ font-$(CONFIG_FONT_PEARL_8x8) += font_pearl_8x8.o
+ font-$(CONFIG_FONT_SUN8x16)   += font_sun8x16.o
+ font-$(CONFIG_FONT_SUN12x22)  += font_sun12x22.o
++font-$(CONFIG_FONT_TER8x16)   += font_ter8x16.o
+ font-$(CONFIG_FONT_TER10x18)  += font_ter10x18.o
+ font-$(CONFIG_FONT_TER16x32)  += font_ter16x32.o
+ 
+diff --git a/lib/fonts/font.h b/lib/fonts/font.h
+index 4f1adf0b6b549..f97448163217e 100644
+--- a/lib/fonts/font.h
++++ b/lib/fonts/font.h
+@@ -34,5 +34,6 @@ struct font_data {
+ #define TER16x32_IDX	11
+ #define FONT6x8_IDX	12
+ #define TER10x18_IDX	13
++#define TER8x16_IDX	14
+ 
+ #endif
+diff --git a/lib/fonts/fonts.c b/lib/fonts/fonts.c
+index 4fc66722d00d9..99011868bed2e 100644
+--- a/lib/fonts/fonts.c
++++ b/lib/fonts/fonts.c
+@@ -313,6 +313,9 @@ static const struct font_desc *fonts[] = {
+ #ifdef CONFIG_FONT_6x10
+ 	&font_6x10,
+ #endif
++#ifdef CONFIG_FONT_TER8x16
++	&font_ter_8x16,
++#endif
+ #ifdef CONFIG_FONT_TER10x18
+ 	&font_ter_10x18,
+ #endif
