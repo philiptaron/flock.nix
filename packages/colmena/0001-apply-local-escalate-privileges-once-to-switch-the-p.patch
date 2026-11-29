@@ -1,0 +1,78 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 28 Nov 2026 17:44:33 -0800
+Subject: [PATCH] apply-local: escalate privileges once to switch the profile
+ and activate
+
+`colmena apply-local --sudo` escalated twice for a goal that switches
+the profile: once to set the system profile with `nix-env --set`, and
+again to run `switch-to-configuration`. When the escalation command
+asks every time, as sudo does with `timestamp_timeout=0` or when each
+use takes a hardware key, deploying the local machine asked twice.
+
+When an escalation command is set, run both steps in one escalated
+`sh -c`, with each argument quoted, the second only if the first
+succeeds. Run as root, without one, nothing changes.
+---
+ src/nix/host/local.rs | 35 +++++++++++++++++++++++++++++------
+ 1 file changed, 29 insertions(+), 6 deletions(-)
+
+diff --git a/src/nix/host/local.rs b/src/nix/host/local.rs
+index ad780c27a7ed9..90600d5bec6e2 100644
+--- a/src/nix/host/local.rs
++++ b/src/nix/host/local.rs
+@@ -3,6 +3,7 @@ use std::convert::TryInto;
+ use std::process::Stdio;
+ 
+ use async_trait::async_trait;
++use shell_escape::unix::escape;
+ use tokio::process::Command;
+ 
+ use super::{CopyDirection, CopyOptions, Host, key_uploader};
+@@ -77,14 +78,28 @@ impl Host for Local {
+             return Err(ColmenaError::Unsupported);
+         }
+ 
+-        if goal.should_switch_profile() {
+-            let argv = profile.switch_profile_command(&self.nix_flags).into_argv();
+-            self.make_privileged_command(&argv).passthrough().await?;
+-        }
++        let activation_command = profile.activation_command(goal).unwrap();
+ 
+-        let command = {
+-            let activation_command = profile.activation_command(goal).unwrap();
++        let command = if !goal.should_switch_profile() {
+             self.make_privileged_command(&activation_command)
++        } else {
++            let switch_profile = profile.switch_profile_command(&self.nix_flags).into_argv();
++
++            if self.privilege_escalation_command.is_some() {
++                // Escalate once for both steps, so an escalation command that asks every time
++                // (sudo with timestamp_timeout=0, or one that takes a hardware key) asks once.
++                let script = format!(
++                    "{} && {}",
++                    shell_join(&switch_profile),
++                    shell_join(&activation_command)
++                );
++                self.make_privileged_command(&["sh", "-c", &script])
++            } else {
++                self.make_privileged_command(&switch_profile)
++                    .passthrough()
++                    .await?;
++                self.make_privileged_command(&activation_command)
++            }
+         };
+ 
+         let mut execution = CommandExecution::new(command);
+@@ -189,3 +204,11 @@ impl Local {
+         result
+     }
+ }
++
++/// Joins an argv into one shell command line, quoting each argument.
++fn shell_join<S: AsRef<str>>(argv: &[S]) -> String {
++    argv.iter()
++        .map(|arg| escape(arg.as_ref().into()).into_owned())
++        .collect::<Vec<_>>()
++        .join(" ")
++}
