@@ -29,8 +29,8 @@
 
     # Zebul-specific modules
     ./boot.nix
+    ./canoe.nix
     ./deployment.nix
-    ./gnome.nix
     ./h.nix
     ./hardware.nix
     ./kernel/default.nix
