@@ -41,6 +41,7 @@
     ./programs.nix
     ./sound.nix
     ./sudo.nix
+    ./swayimg.nix
     ./tpm2.nix
     ./wayshot.nix
   ];
