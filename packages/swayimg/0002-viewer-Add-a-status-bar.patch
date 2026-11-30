@@ -1,0 +1,330 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Mon, 30 Nov 2026 15:19:26 -0800
+Subject: [PATCH] viewer: Add a status bar
+
+A mode's status bar scheme is a list of panels, each a template like a
+text block's lines. With panels, a silver bar along the bottom of the
+window shows them in sunken boxes, in the style of Windows 3.1, and
+status messages take its place while they last. The viewer fits images
+in the space above it. No mode has panels by default, so there is no
+status bar unless defaults.hpp gives the viewer some.
+---
+ src/appmode.cpp  |   1 +
+ src/appmode.hpp  |   1 +
+ src/defaults.hpp |  12 ++++++
+ src/text.cpp     | 106 ++++++++++++++++++++++++++++++++++++++++++++---
+ src/text.hpp     |  21 ++++++++++
+ src/viewer.cpp   |  20 +++++++--
+ 6 files changed, 153 insertions(+), 8 deletions(-)
+
+diff --git a/src/appmode.cpp b/src/appmode.cpp
+index 93a4c00df9744..e86e37bb5abf7 100644
+--- a/src/appmode.cpp
++++ b/src/appmode.cpp
+@@ -26,6 +26,7 @@ void AppMode::activate(const ImageEntryPtr&, const Size&)
+     for (size_t i = 0; i < text_scheme.size(); ++i) {
+         text.set_scheme(static_cast<Text::Position>(i), text_scheme[i]);
+     }
++    text.set_statusbar(statusbar_scheme);
+ }
+ 
+ void AppMode::handle_keyboard(const InputKeyboard& input)
+diff --git a/src/appmode.hpp b/src/appmode.hpp
+index 22852b1d13342..9456ae47ea243 100644
+--- a/src/appmode.hpp
++++ b/src/appmode.hpp
+@@ -215,6 +215,7 @@ protected:
+     argb_t mark_color;                       ///< Mark icon color
+     double pinch_factor;                     ///< Pinch gesture factor
+     std::array<Text::Scheme, 4> text_scheme; ///< Text layer scheme
++    Text::Scheme statusbar_scheme;           ///< Status bar panels
+ 
+ private:
+     std::map<InputKeyboard, InputCallback> kbindings; ///< Keyboard bindings
+diff --git a/src/defaults.hpp b/src/defaults.hpp
+index 8a30b5aba72ee..28ca964a5458f 100644
+--- a/src/defaults.hpp
++++ b/src/defaults.hpp
+@@ -55,6 +55,15 @@ namespace text {
+     constexpr argb_t shadow = { 0xd0, 0x00, 0x00, 0x00 };
+ }
+ 
++// status bar, in the style of Windows 3.1
++namespace statusbar {
++    constexpr argb_t face = { argb_t::max, 0xc0, 0xc0, 0xc0 };
++    constexpr argb_t highlight = { argb_t::max, 0xff, 0xff, 0xff };
++    constexpr argb_t shade = { argb_t::max, 0x80, 0x80, 0x80 };
++    constexpr argb_t frame = { argb_t::max, 0x00, 0x00, 0x00 };
++    constexpr argb_t text = { argb_t::max, 0x00, 0x00, 0x00 };
++}
++
+ // image loader
+ namespace img {
+     constexpr bool fix_orientation = true;
+@@ -106,6 +115,9 @@ namespace viewer {
+     };
+     constexpr std::array text_scheme_bl = { "Scale: {scale}" };
+ 
++    /** Status bar panels, left to right; with none, there is no status bar. */
++    constexpr std::array<const char*, 0> statusbar = {};
++
+     /** Set default input bindings. */
+     void bind_inputs(Viewer* mode);
+ }
+diff --git a/src/text.cpp b/src/text.cpp
+index f561525c0ebab..edd7cf34979fb 100644
+--- a/src/text.cpp
++++ b/src/text.cpp
+@@ -24,6 +24,14 @@ constexpr size_t SHADOW_FACTOR = 24;
+ /** Factor used to calculate horizontal margin for text line. */
+ constexpr size_t MARGIN_FACTOR = 6;
+ 
++/** Status bar: the lines along its top edge, black then white. */
++constexpr size_t STATUSBAR_EDGE = 2;
++/** Status bar: space around its panels. */
++constexpr size_t STATUSBAR_MARGIN = 2;
++/** Status bar: each panel's sunken edge, and the space inside it. */
++constexpr size_t STATUSBAR_BEVEL = 1;
++constexpr size_t STATUSBAR_INSET = 1;
++
+ /** Global font set instance. */
+ FontSet fonts;
+ 
+@@ -94,6 +102,28 @@ void Text::initialize()
+     });
+ }
+ 
++void Text::set_statusbar(const Scheme& scheme)
++{
++    statusbar.clear();
++    for (const auto& templ : scheme) {
++        KeyValBlock::TemplateLine panel;
++        panel.templ = to_wide(templ);
++        panel.update(fields);
++        statusbar.emplace_back(panel);
++    }
++}
++
++size_t Text::statusbar_height() const
++{
++    if (statusbar.empty()) {
++        return 0;
++    }
++    TextLine probe;
++    probe.text = L"X";
++    return probe.height() + STATUSBAR_EDGE +
++        2 * (STATUSBAR_MARGIN + STATUSBAR_BEVEL + STATUSBAR_INSET);
++}
++
+ void Text::set_scheme(const Position pos, const Scheme& scheme)
+ {
+     KeyValBlock& block = blocks[static_cast<size_t>(pos)];
+@@ -276,12 +306,18 @@ void Text::update()
+         block.update(fields);
+         block.recalc(spacing);
+     }
++    for (auto& panel : statusbar) {
++        panel.update(fields);
++    }
+ }
+ 
+ void Text::draw(Pixmap& target) const
+ {
++    // the status bar shows status messages itself
++    draw_statusbar(target);
++
+     // show status message
+-    if (status_tm.show && !status.lines.empty()) {
++    if (status_tm.show && !status.lines.empty() && statusbar.empty()) {
+         Point pos(0, target.height() - status.height - padding);
+         if (background.a != argb_t::min) {
+             // draw background
+@@ -333,14 +369,14 @@ void Text::draw(const Position blkpos, Pixmap& target) const
+             break;
+         case Position::BottomLeft:
+             x = padding;
+-            y = static_cast<ssize_t>(target.height()) - block.total_height -
+-                padding;
++            y = static_cast<ssize_t>(target.height() - statusbar_height()) -
++                block.total_height - padding;
+             break;
+         case Position::BottomRight:
+             x = static_cast<ssize_t>(target.width()) - block.total_width -
+                 padding;
+-            y = static_cast<ssize_t>(target.height()) - block.total_height -
+-                padding;
++            y = static_cast<ssize_t>(target.height() - statusbar_height()) -
++                block.total_height - padding;
+             break;
+     }
+     x = std::max(static_cast<ssize_t>(0), x);
+@@ -585,3 +621,63 @@ void Text::StatusBlock::recalc(const ssize_t spacing)
+     height = glyph_height * total_lines;
+     height += line_offset * (total_lines - 1);
+ }
++
++void Text::draw_statusbar(Pixmap& target) const
++{
++    const size_t height = statusbar_height();
++    if (height == 0 || height > target.height()) {
++        return;
++    }
++    const ssize_t width = static_cast<ssize_t>(target.width());
++    const ssize_t top = static_cast<ssize_t>(target.height() - height);
++
++    // a silver bar, edged in black where it meets the image, then white
++    target.fill({ 0, top, target.width(), height }, Defaults::statusbar::face);
++    target.fill({ 0, top, target.width(), 1 }, Defaults::statusbar::frame);
++    target.fill({ 0, top + 1, target.width(), 1 },
++                Defaults::statusbar::highlight);
++
++    // while there's a status message, the bar shows it; otherwise its panels
++    std::vector<const TextLine*> texts;
++    if (status_tm.show && !status.lines.empty()) {
++        texts.push_back(&status.lines.front());
++    } else {
++        for (const auto& panel : statusbar) {
++            if (!panel.text.empty()) {
++                texts.push_back(&panel);
++            }
++        }
++    }
++
++    // each panel is sunken, gray along its top and left and white along its
++    // bottom and right; the last one takes the rest of the bar
++    const ssize_t panel_y =
++        top + static_cast<ssize_t>(STATUSBAR_EDGE + STATUSBAR_MARGIN);
++    const size_t panel_h = height - STATUSBAR_EDGE - 2 * STATUSBAR_MARGIN;
++    const ssize_t right = width - static_cast<ssize_t>(STATUSBAR_MARGIN);
++    const argb_t no_shadow = { argb_t::min, 0, 0, 0 };
++    ssize_t x = STATUSBAR_MARGIN;
++    for (size_t i = 0; i < texts.size() && x < right; ++i) {
++        const size_t room = right - x;
++        const size_t panel_w = i + 1 == texts.size()
++            ? room
++            : std::min(room, texts[i]->width() + 2 * STATUSBAR_BEVEL);
++        const ssize_t panel_r = x + static_cast<ssize_t>(panel_w) - 1;
++        const ssize_t panel_b = panel_y + static_cast<ssize_t>(panel_h) - 1;
++
++        target.fill({ x, panel_y, panel_w, 1 }, Defaults::statusbar::shade);
++        target.fill({ x, panel_y, 1, panel_h }, Defaults::statusbar::shade);
++        target.fill({ x, panel_b, panel_w, 1 }, Defaults::statusbar::highlight);
++        target.fill({ panel_r, panel_y, 1, panel_h },
++                    Defaults::statusbar::highlight);
++
++        const Point pos {
++            .x = x + static_cast<ssize_t>(STATUSBAR_BEVEL),
++            .y = panel_y +
++                static_cast<ssize_t>(STATUSBAR_BEVEL + STATUSBAR_INSET),
++        };
++        texts[i]->draw(target, pos, Defaults::statusbar::text, no_shadow);
++
++        x += static_cast<ssize_t>(panel_w + STATUSBAR_MARGIN);
++    }
++}
+diff --git a/src/text.hpp b/src/text.hpp
+index 41e40b79b2059..1f877aa91f526 100644
+--- a/src/text.hpp
++++ b/src/text.hpp
+@@ -64,6 +64,19 @@ public:
+      */
+     void set_scheme(const Position pos, const Scheme& scheme);
+ 
++    /**
++     * Set the status bar's panels, each a template as for a block's lines.
++     * With none, there is no status bar.
++     * @param scheme panel templates, left to right
++     */
++    void set_statusbar(const Scheme& scheme);
++
++    /**
++     * Get the height of the status bar along the bottom of the window.
++     * @return height in pixels, 0 without a status bar
++     */
++    [[nodiscard]] size_t statusbar_height() const;
++
+     /**
+      * Set font face.
+      * @param name font face name
+@@ -307,6 +320,12 @@ private:
+      */
+     void draw(const Position blkpos, Pixmap& target) const;
+ 
++    /**
++     * Draw the status bar along the bottom of the window.
++     * @param target destination pixmap (window)
++     */
++    void draw_statusbar(Pixmap& target) const;
++
+ private:
+     /** Text hide timeout. */
+     struct HideTimeout {
+@@ -329,6 +348,8 @@ private:
+ 
+     Fields fields; ///< Data fields
+ 
++    std::vector<KeyValBlock::TemplateLine> statusbar; ///< Status bar panels
++
+     StatusBlock status;                ///< Status message block
+     std::array<KeyValBlock, 4> blocks; ///< Four text blocks at window corners
+ };
+diff --git a/src/viewer.cpp b/src/viewer.cpp
+index a404516f89939..60a8dd09407f1 100644
+--- a/src/viewer.cpp
++++ b/src/viewer.cpp
+@@ -19,6 +19,18 @@
+ /** Max scale factor. */
+ constexpr double MAX_SCALE = 100.0;
+ 
++/**
++ * Get the part of the window images are shown in: all of it but the status bar.
++ * @param wnd window size
++ * @return size of the image area
++ */
++static Size image_area(const Size& wnd)
++{
++    const size_t bar = Text::self().statusbar_height();
++    return { .width = wnd.width,
++             .height = wnd.height > bar ? wnd.height - bar : 0 };
++}
++
+ Viewer& Viewer::self()
+ {
+     static Viewer singleton;
+@@ -55,6 +67,8 @@ Viewer::Viewer()
+     text_scheme[static_cast<size_t>(Text::BottomLeft)].assign(
+         Defaults::viewer::text_scheme_bl.begin(),
+         Defaults::viewer::text_scheme_bl.end());
++    statusbar_scheme.assign(Defaults::viewer::statusbar.begin(),
++                            Defaults::viewer::statusbar.end());
+ 
+     Defaults::viewer::bind_inputs(this);
+ }
+@@ -431,7 +445,7 @@ void Viewer::activate(const ImageEntryPtr& entry, const Size& wnd)
+ {
+     AppMode::activate(entry, wnd);
+ 
+-    window_size = wnd;
++    window_size = image_area(wnd);
+ 
+     if (entry && image && image->entry == entry && !entry->removed) {
+         set_image(image); // reinit state without reloading image
+@@ -495,7 +509,7 @@ bool Viewer::set_current(const ImageEntryPtr& entry)
+ 
+ void Viewer::window_resize(const Size& wnd)
+ {
+-    window_size = wnd;
++    window_size = image_area(wnd);
+     if (image) {
+         if (std::holds_alternative<Scale>(default_scale) &&
+             std::get<Scale>(default_scale) == Scale::Keep) {
+@@ -555,7 +569,7 @@ void Viewer::window_redraw(Pixmap& wnd)
+         const ssize_t margin = 10;
+         const ssize_t x = static_cast<ssize_t>(wnd.width()) -
+             static_cast<ssize_t>(Resource::mark.width()) - margin;
+-        const ssize_t y = static_cast<ssize_t>(wnd.height()) -
++        const ssize_t y = static_cast<ssize_t>(window_size.height) -
+             static_cast<ssize_t>(Resource::mark.height()) - margin;
+         wnd.mask(Resource::mark, { .x = x, .y = y }, mark_color);
+     }

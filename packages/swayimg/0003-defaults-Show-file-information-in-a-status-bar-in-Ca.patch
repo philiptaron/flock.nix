@@ -1,0 +1,74 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Mon, 30 Nov 2026 15:19:35 -0800
+Subject: [PATCH] defaults: Show file information in a status bar, in Canoe's
+ font
+
+flock.nix's own defaults, not for upstream. The viewer shows where the
+image is in its folder, its name, size in pixels, format, file size,
+modification time, the camera from its EXIF, and the scale in the
+status bar, rather than in corners of the window, and opening a file
+opens its folder around it. Text is Canoe's: sans, at 15 pixels.
+---
+ src/defaults.hpp | 34 ++++++++++++++++------------------
+ 1 file changed, 16 insertions(+), 18 deletions(-)
+
+diff --git a/src/defaults.hpp b/src/defaults.hpp
+index 28ca964a5458f..3709cd88c6f9c 100644
+--- a/src/defaults.hpp
++++ b/src/defaults.hpp
+@@ -37,14 +37,14 @@ namespace imglist {
+     constexpr ImageList::Order order = ImageList::Order::Numeric;
+     constexpr bool reverse = false;
+     constexpr bool recursive = false;
+-    constexpr bool adjacent = false;
++    constexpr bool adjacent = true;
+     constexpr bool fsmon = true;
+ }
+ 
+ // text layer
+ namespace text {
+-    constexpr const char* font = "monospace";
+-    constexpr size_t size = 24;
++    constexpr const char* font = "sans";
++    constexpr size_t size = 15;
+     constexpr bool enable = true;
+     constexpr size_t overall = 5000;
+     constexpr size_t status = 3000;
+@@ -100,23 +100,21 @@ namespace viewer {
+     constexpr double pinch_factor = 1.0;
+     constexpr argb_t mark_color = { argb_t::max, 0x80, 0x80, 0x80 };
+ 
+-    constexpr std::array text_scheme_tl = {
+-        "File:\t{name}",
+-        "Format:\t{format}",
+-        "File size:\t{sizehr}",
+-        "File time:\t{time}",
+-        "EXIF date:\t{meta.Exif.Photo.DateTimeOriginal}",
+-        "EXIF camera:\t{meta.Exif.Image.Model}",
+-    };
+-    constexpr std::array text_scheme_tr = {
+-        "Image:\t{list.index} of {list.total}",
+-        "Frame:\t{frame.index} of {frame.total}",
+-        "Size:\t{frame.width}x{frame.height}",
+-    };
+-    constexpr std::array text_scheme_bl = { "Scale: {scale}" };
++    constexpr std::array<const char*, 0> text_scheme_tl = {};
++    constexpr std::array<const char*, 0> text_scheme_tr = {};
++    constexpr std::array<const char*, 0> text_scheme_bl = {};
+ 
+     /** Status bar panels, left to right; with none, there is no status bar. */
+-    constexpr std::array<const char*, 0> statusbar = {};
++    constexpr std::array statusbar = {
++        "{list.index} of {list.total}",
++        "{name}",
++        "{frame.width} × {frame.height}",
++        "{format}",
++        "{sizehr}",
++        "Modified {time}",
++        "{meta.Exif.Image.Model}",
++        "{scale}",
++    };
+ 
+     /** Set default input bindings. */
+     void bind_inputs(Viewer* mode);

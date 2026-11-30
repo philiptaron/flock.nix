@@ -1,0 +1,147 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Mon, 30 Nov 2026 15:16:47 -0800
+Subject: [PATCH] build: Make Lua optional
+
+The new `lua` feature, enabled by default, can leave out Lua: with it
+disabled, swayimg doesn't link a Lua library, reads no init.lua, and has
+no --config or --execute. It runs on its compiled defaults, which some
+prefer to configure by changing defaults.hpp.
+---
+ meson.build         | 14 +++++++++-----
+ meson.options       |  8 ++++++++
+ src/application.cpp |  4 ++++
+ src/main.cpp        |  2 ++
+ 4 files changed, 23 insertions(+), 5 deletions(-)
+
+diff --git a/meson.build b/meson.build
+index 8f22ea46038ca..0c37474a0e141 100644
+--- a/meson.build
++++ b/meson.build
+@@ -40,7 +40,9 @@ xkb = dependency('xkbcommon')
+ fontconfig = dependency('fontconfig')
+ freetype = dependency('freetype2', version: '>=2.13.1')
+ threads = dependency('threads')
+-lua = dependency(get_option('liblua'))
++
++# Lua configuration and scripting
++lua = dependency(get_option('liblua'), required: get_option('lua'))
+ 
+ # wayland support
+ wl_protocols = []
+@@ -162,6 +164,7 @@ inotify = dependency('libinotify', required: false)
+ 
+ # configuration file
+ conf = configuration_data()
++conf.set('HAVE_LUA', lua.found())
+ conf.set('HAVE_COMPOSITOR', wlcln.found() and get_option('compositor').allowed())
+ conf.set('HAVE_WAYLAND', wlcln.found())
+ conf.set('HAVE_DRM', drm.found())
+@@ -296,7 +299,7 @@ if get_option('doc')
+ endif
+ 
+ # lua meta file with example config
+-if get_option('luameta')
++if get_option('luameta') and lua.found()
+     install_data(
+         'extra/example.lua',
+         install_dir: get_option('datadir') / 'swayimg',
+@@ -323,7 +326,6 @@ sources = [
+     'src/imagelist.cpp',
+     'src/input.cpp',
+     'src/layout.cpp',
+-    'src/luaengine.cpp',
+     'src/pixmap.cpp',
+     'src/render.cpp',
+     'src/resources.cpp',
+@@ -398,6 +400,9 @@ endif
+ if video.found()
+     sources += 'src/formats/video.cpp'
+ endif
++if lua.found()
++    sources += 'src/luaengine.cpp'
++endif
+ 
+ dependencies = [
+     # runtime
+@@ -453,11 +458,10 @@ if get_option('tests').enabled()
+             'test/input_test.cpp',
+             'test/layout_test.cpp',
+             'test/lockable_test.cpp',
+-            'test/luaengine_test.cpp',
+             'test/pixmap_test.cpp',
+             'test/threadpool_test.cpp',
+             'test/urilist_test.cpp',
+-        ],
++        ] + (lua.found() ? ['test/luaengine_test.cpp'] : []),
+         include_directories: ['src', 'src/external'],
+         dependencies: dependencies + gtest,
+         cpp_args: '-DTEST_DATA_DIR="' + meson.current_source_dir() + '/test/data"',
+diff --git a/meson.options b/meson.options
+index a3f9ae5609a8b..1d63612fa6584 100644
+--- a/meson.options
++++ b/meson.options
+@@ -122,6 +122,14 @@ option(
+     description: 'Enable DRM (Direct Rendering Manager) support',
+ )
+ 
++# Lua configuration and scripting
++option(
++    'lua',
++    type: 'feature',
++    value: 'enabled',
++    description: 'Enable Lua configuration (init.lua) and scripting (--execute)',
++)
++
+ # Libabry used for Lua
+ option(
+     'liblua',
+diff --git a/src/application.cpp b/src/application.cpp
+index c92a477021d5a..dc0befa0b365a 100644
+--- a/src/application.cpp
++++ b/src/application.cpp
+@@ -10,7 +10,9 @@
+ #include "gallery.hpp"
+ #include "imagelist.hpp"
+ #include "log.hpp"
++#ifdef HAVE_LUA
+ #include "luaengine.hpp"
++#endif
+ #include "slideshow.hpp"
+ #include "text.hpp"
+ #include "viewer.hpp"
+@@ -58,12 +60,14 @@ Application::Application()
+ 
+ int Application::run()
+ {
++#ifdef HAVE_LUA
+     // initialize and load Lua
+     LuaEngine& lua = LuaEngine::self();
+     lua.initialize(sparams->config);
+     if (!sparams->lua_exec.empty()) {
+         lua.execute(sparams->lua_exec);
+     }
++#endif // HAVE_LUA
+ 
+     // initialize filemon and image list
+     FsMonitor::self().initialize();
+diff --git a/src/main.cpp b/src/main.cpp
+index 474eb99316bee..35465f149e3b8 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -244,6 +244,7 @@ int main(int argc, char* argv[])
+                  params.fullscreen.lock(true);
+              });
+ 
++#ifdef HAVE_LUA
+     args.add('c', "config", "FILE", "load config from FILE",
+              [&params](const char* arg) {
+                  params.config = arg;
+@@ -253,6 +254,7 @@ int main(int argc, char* argv[])
+              [&params](const char* arg) {
+                  params.lua_exec = arg;
+              });
++#endif // HAVE_LUA
+ 
+     args.add('a', "appid", "ID", "set application id",
+              [&params](const char* arg) {
