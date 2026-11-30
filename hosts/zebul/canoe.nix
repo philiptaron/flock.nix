@@ -32,13 +32,43 @@
 
   # Canoe reads its configuration only from ~/.config/canoe/canoe.toml. Its terminal is foot unless
   # `terminal_cmd` says otherwise.
+  #
+  # Lucent reads ~/.config/lucent/config.toml each time D-Bus starts it. Its popups take Canoe's
+  # look: Canoe's font (`sans`, at its 15 logical pixels, which is 11pt), solid colours from its
+  # palette (menu silver, title bar navy), and square corners with a black frame.
   systemd.user.tmpfiles.users.philip.rules =
     let
-      canoeConfig = (pkgs.formats.toml { }).generate "canoe.toml" {
+      toml = pkgs.formats.toml { };
+      canoeConfig = toml.generate "canoe.toml" {
         terminal_cmd = lib.getExe pkgs.ghostty;
       };
+      lucentConfig = toml.generate "lucent.toml" {
+        theme = {
+          preset = "opaque";
+          font = "sans";
+          app_name_size = 11;
+          summary_size = 11;
+          body_size = 11;
+          background = "#C0C0C0";
+          border = "#000000";
+          border_top = "#000000";
+          border_width = 2;
+          radius = 0;
+          padding = 10;
+          app_name = "#000080";
+          summary = "#000000";
+          body = "#000000";
+          accent = "#000080";
+          progress_track = "#808080";
+          progress_fill = "#000080";
+          critical = "#800000";
+        };
+      };
     in
-    [ "L+ %h/.config/canoe/canoe.toml - - - - ${canoeConfig}" ];
+    [
+      "L+ %h/.config/canoe/canoe.toml - - - - ${canoeConfig}"
+      "L+ %h/.config/lucent/config.toml - - - - ${lucentConfig}"
+    ];
 
   # Log in through greetd with tuigreet, a text greeter on tty1, in the console's font, so the boot
   # goes from bootvine's tree to the login and on to Canoe with no compositor in between: bootvine
