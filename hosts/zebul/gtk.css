@@ -1,0 +1,106 @@
+/*
+ * GTK 4 programs, libadwaita's included, in Canoe's Windows 3.1 look: silver, navy, black text,
+ * and no shadows. GTK reads this as ~/.config/gtk-4.0/gtk.css, above the programs' own styles.
+ */
+
+/* Windows 3.1 casts no shadows: a raised top or bottom bar is flat against the content. */
+toolbarview > .top-bar.raised,
+toolbarview > .bottom-bar.raised {
+  box-shadow: none;
+}
+
+/* Tab bars are silver with black text, edged in black where they meet the content. */
+tabbar .box,
+tabbar .box:backdrop {
+  background-color: #c0c0c0;
+  color: #000000;
+  box-shadow: none;
+  border-bottom: 1px solid #000000;
+  padding: 0 2px;
+}
+
+toolbarview > .bottom-bar tabbar .box {
+  border-bottom: none;
+  border-top: 1px solid #000000;
+}
+
+tabbar tabbox {
+  padding: 2px 0;
+  min-height: 0;
+}
+
+/* Tabs are parted by an etched line, gray beside white, rather than drawn as buttons. */
+tabbar tabbox > separator {
+  background: #808080;
+  box-shadow: 1px 0 #ffffff;
+  min-width: 1px;
+  margin: 2px 1px 2px 0;
+}
+
+tabbar tabbox > tabboxchild {
+  border-radius: 0;
+}
+
+tabbar tabbox > revealer > indicator {
+  background: #000080;
+  border-radius: 0;
+}
+
+/* A tab is just its title on the bar; libadwaita's hover and press shading goes. */
+tabbar tab,
+tabbar tab:hover,
+tabbar tab:active,
+tabbar tabbox.single-tab tab,
+dnd tab {
+  background: none;
+  color: #000000;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 4px;
+  min-height: 20px;
+  font-family: sans;
+  font-size: 11pt;
+}
+
+dnd tab {
+  background: #c0c0c0;
+  border: 1px solid #000000;
+  margin: 25px;
+}
+
+/* The tab being shown is highlighted navy with white text, like a chosen menu item. */
+tabbar tab:selected,
+tabbar tab:selected:hover,
+tabbar tab:selected:active,
+tabbar tabbox.single-tab tab:selected {
+  background: #000080;
+  color: #ffffff;
+}
+
+tabbar tab indicator {
+  background: #000080;
+  border-radius: 0;
+}
+
+/* The close button is a bare ×, in the tab's own colour. */
+tabbar tab button.image-button,
+tabbar tab button.image-button:hover,
+tabbar tab button.image-button:active,
+dnd tab button.image-button {
+  background: none;
+  color: inherit;
+  border-radius: 0;
+  box-shadow: none;
+  min-width: 16px;
+  min-height: 16px;
+  margin: 0;
+  padding: 0;
+  -gtk-icon-size: 12px;
+}
+
+/* Windows 3.1 doesn't dim an unfocused window's controls; libadwaita does. */
+toolbarview > .bottom-bar:backdrop > *,
+tabbar:backdrop,
+tabbar :backdrop {
+  filter: none;
+}

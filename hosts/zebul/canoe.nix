@@ -38,6 +38,10 @@
   # Lucent reads ~/.config/lucent/config.toml each time D-Bus starts it. Its popups take Canoe's
   # look: Canoe's font (`sans`, at its 15 logical pixels, which is 11pt), solid colours from its
   # palette (menu silver, title bar navy), and square corners with a black frame.
+  #
+  # GTK 4 programs, libadwaita's included, read ~/.config/gtk-4.0/gtk.css above their own styles.
+  # gtk.css takes them toward Canoe's look a widget at a time, starting with tab bars, like
+  # Ghostty's: silver, with the shown tab highlighted navy.
   systemd.user.tmpfiles.users.philip.rules =
     let
       toml = pkgs.formats.toml { };
@@ -103,6 +107,7 @@
       "L+ %h/.config/canoe/canoe.toml - - - - ${canoeConfig}"
       "L+ %h/.config/fuzzel/fuzzel.ini - - - - ${fuzzelConfig}"
       "L+ %h/.config/lucent/config.toml - - - - ${lucentConfig}"
+      "L+ %h/.config/gtk-4.0/gtk.css - - - - ${./gtk.css}"
     ];
 
   # Log in through greetd with tuigreet, a text greeter on tty1, in the console's font, so the boot
