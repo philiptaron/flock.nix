@@ -54,11 +54,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
   #   the monitor's preferred mode is 60Hz.
   # - Canoe's session runs it as the systemd user service canoe.service, which brings up
   #   graphical-session.target, so xdg-desktop-portal 1.21 and later starts.
+  # - Canoe waits for a client's GPU to finish drawing a buffer before showing it, through explicit
+  #   sync (linux-drm-syncobj-v1) or the buffer's implicit fences; Chromium flickered on NVIDIA.
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "canoe";
-    rev = "ff6578635ae0a05bac8b2b27d68bec20b3a81d56";
-    hash = "sha256-+NfKP3ElX6RnRGtfS0fOkQSW+HJ1Jwd5eSGf4fE1pLQ=";
+    rev = "a215abc7bbf7fd908939d0f69641015850846e14";
+    hash = "sha256-nvdstyJRw+pRARHKpd+lLlj2g+Usw+7ha1H5A3ybdZs=";
   };
 
   cargoHash = "sha256-E9z0krSG/15ziMDd4v8PUYzkVMeFrGEFci2Hg8ldUqI=";
