@@ -14,13 +14,8 @@
 }:
 
 prev.ccid.overrideAttrs (old: {
-  # Patches we carry, exported from commits on the touch-varlink branch of the `h` clone of
-  # LudovicRousseau/CCID. To change one, or carry them to a new version:
-  # 1. `h go LudovicRousseau/CCID` and `git switch touch-varlink`; if that's gone,
-  #    `git switch -c touch-varlink ${old.version}` and `git am` the patches here,
-  # 2. commit a change, or rebase onto the new version's tag,
-  # 3. and export them over the files here with
-  #    `git -c format.signoff=false format-patch ${old.version} --no-numbered --zero-commit --no-signature`.
+  # Patches we carry, from commits in the `h` clone of LudovicRousseau/CCID.
+  # overlays/default.nix says how to change them.
   patches = old.patches or [ ] ++ [ ./0001-Report-readers-waiting-on-the-card-over-Varlink.patch ];
   buildInputs = old.buildInputs ++ [ systemdLibs ];
   mesonFlags = old.mesonFlags ++ [ (lib.mesonEnable "varlink" true) ];

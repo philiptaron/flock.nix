@@ -8,6 +8,18 @@
 # Names that nixpkgs points at one of several versions, which moves under us, are poisoned: using
 # one throws, so whatever takes it has to be given the version it means here, through its own
 # packages/<name>.
+#
+# Changes to an upstream's code are commits in its `h` clone (`h go <owner>/<repo>`), on a branch
+# of their own, so they can be rebased and sent upstream. A package carries them in one of two ways:
+#
+# - As patch files beside its package.nix, exported from that branch with
+#   `git -c format.signoff=false format-patch <base> --no-numbered --zero-commit --no-signature`,
+#   where <base> is the upstream commit the package builds, usually a release's tag. To change them
+#   or carry them to a new version, commit or rebase on the branch and export over the files. If
+#   the branch is gone, make a new one on <base> and `git am` the files to get it back.
+# - As a fork on GitHub, whose main branch is our commits on upstream's main, rebased onto it from
+#   time to time and force-pushed. The package fetches a commit of the fork's main, with `version`
+#   the last release, `-unstable-`, and the commit's date.
 { inputs }:
 final: prev:
 let

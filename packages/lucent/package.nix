@@ -1,12 +1,8 @@
 # Lucent, a Wayland notification daemon and volume/brightness OSD. It's not in nixpkgs. D-Bus starts
 # it for each notification, and it exits once the last one closes, so it costs nothing at idle.
 #
-# This builds philiptaron/Lucent, a fork whose main branch is the commits we carry on top of
-# CPT-Dawn/Lucent's main: Missed Notifications, counted by a Canoe iconlet. `h go
-# philiptaron/Lucent` is its clone (`upstream` is CPT-Dawn's). To change Lucent, commit on the
-# fork's main and push; to move to upstream's latest, `git rebase upstream/main` there and
-# force-push. Then point `rev` here at the fork's main, with `version` the last release and the
-# commit's date.
+# This builds philiptaron/Lucent, a fork carrying our commits on CPT-Dawn/Lucent's main (Missed
+# Notifications, counted by a Canoe iconlet), as overlays/default.nix describes.
 {
   lib,
   rustPlatform,

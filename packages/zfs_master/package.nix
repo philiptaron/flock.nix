@@ -90,8 +90,8 @@ let
     name = "zfs-tests-${old.version}";
     # The suite builds its mmap_libaio helper only when libaio is found.
     buildInputs = old.buildInputs ++ [ pkgs.libaio ];
-    # Patches for the suite only, made with `git format-patch` from the nixos-zts branch of the h
-    # clone of openzfs/zfs.
+    # Patches for the suite only, from commits in the `h` clone of openzfs/zfs.
+    # overlays/default.nix says how to change them.
     patches = old.patches ++ [
       # nixpkgs points zarcsummary at modinfo on PATH, rather than /sbin/modinfo.
       ./zts-constrained-path-modinfo.patch

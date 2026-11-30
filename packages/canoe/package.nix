@@ -1,11 +1,8 @@
 # Canoe, a stacking Wayland compositor with Win 3.x looks. It's not in nixpkgs; this follows the
 # package.nix in Canoe's own repository.
 #
-# This builds philiptaron/canoe, a fork whose main branch is the commits we carry on top of
-# roblillack/canoe's main, rebased onto it about weekly. `h go philiptaron/canoe` is its clone
-# (`upstream` is roblillack's). To change Canoe, commit on the fork's main and push; to move to
-# upstream's latest, `git rebase upstream/main` there and force-push. Then point `rev` here at the
-# fork's main, with `version` the last release and the commit's date.
+# This builds philiptaron/canoe, a fork carrying our commits on roblillack/canoe's main, as
+# overlays/default.nix describes.
 {
   lib,
   rustPlatform,
