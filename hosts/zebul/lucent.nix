@@ -35,9 +35,10 @@ let
 in
 {
   # Notifications are Lucent's (packages/lucent): D-Bus starts it for a notification, through the
-  # activation file it puts in the system profile's share/dbus-1, and it exits once the last one
-  # closes. `lucent` is also its command line, which runs its OSD.
-  environment.systemPackages = [ pkgs.lucent ];
+  # activation file in its share/dbus-1, and it exits once the last one closes. `lucent` is also its
+  # command line, which runs its OSD.
+  services.dbus.packages = [ pkgs.lucent ];
+  users.users.philip.packages = [ pkgs.lucent ];
   systemd.user.tmpfiles.users.philip.rules = [
     "L+ %h/.config/lucent/config.toml - - - - ${lucentConfig}"
   ];
