@@ -102,6 +102,15 @@ in
   xdg.portal = {
     enable = true;
     wlr.enable = true;
+
+    # Canoe asks what to share, single windows included: it dims the screens and highlights the
+    # window or screen under the pointer. These are the settings of Canoe's
+    # contrib/xdg-desktop-portal-wlr/canoe; NixOS hands the portal its configuration with --config.
+    wlr.settings.screencast = {
+      chooser_type = "dmenu";
+      chooser_cmd = "${lib.getExe pkgs.canoe} --share-picker";
+    };
+
     extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
     configPackages = [ pkgs.canoe ];
   };
