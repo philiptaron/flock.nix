@@ -24,10 +24,32 @@
   # Notifications are Lucent's (packages/lucent): D-Bus starts it for a notification, through the
   # activation file it puts in the system profile's share/dbus-1, and it exits once the last one
   # closes. `lucent` is also its command line, which runs its OSD.
-  environment.systemPackages = with pkgs; [
-    fuzzel
-    lucent
-    swaylock
+  #
+  # fuzzel also lists logging out, rebooting and powering off. Logging out stops canoe.service, which
+  # ends canoe-session and goes back to tuigreet; logind lets the active session reboot and power
+  # off without asking.
+  environment.systemPackages = [
+    pkgs.fuzzel
+    pkgs.lucent
+    pkgs.swaylock
+    (pkgs.makeDesktopItem {
+      name = "log-out";
+      desktopName = "Log Out";
+      icon = "system-log-out";
+      exec = "systemctl --user stop canoe.service";
+    })
+    (pkgs.makeDesktopItem {
+      name = "reboot";
+      desktopName = "Reboot";
+      icon = "system-reboot";
+      exec = "systemctl reboot";
+    })
+    (pkgs.makeDesktopItem {
+      name = "power-off";
+      desktopName = "Power Off";
+      icon = "system-shutdown";
+      exec = "systemctl poweroff";
+    })
   ];
   security.pam.services.swaylock = { };
 
