@@ -1,5 +1,12 @@
 # Lucent, a Wayland notification daemon and volume/brightness OSD. It's not in nixpkgs. D-Bus starts
 # it for each notification, and it exits once the last one closes, so it costs nothing at idle.
+#
+# This builds philiptaron/Lucent, a fork whose main branch is the commits we carry on top of
+# CPT-Dawn/Lucent's main: Missed Notifications, counted by a Canoe iconlet. `h go
+# philiptaron/Lucent` is its clone (`upstream` is CPT-Dawn's). To change Lucent, commit on the
+# fork's main and push; to move to upstream's latest, `git rebase upstream/main` there and
+# force-push. Then point `rev` here at the fork's main, with `version` the last release and the
+# commit's date.
 {
   lib,
   rustPlatform,
@@ -12,16 +19,16 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "lucent";
-  version = "2.1.1";
+  version = "2.1.1-unstable-2026-11-30";
 
   src = fetchFromGitHub {
-    owner = "CPT-Dawn";
+    owner = "philiptaron";
     repo = "Lucent";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-vpCHoHl2R9p11TS/QkWPVR10ZMpD8ZTaVHfP8gZxn/M=";
+    rev = "ab4ba8f93f8885bd82946ca044956d2dada5983b";
+    hash = "sha256-KkUp0DuJk35+9Pd5WwNcZu9FTuRpzVJwjphC5gm/79w=";
   };
 
-  cargoHash = "sha256-w6zhQ3Te6ICmZbonUp1+2kmOexRWSjLHk8VoBljrq20=";
+  cargoHash = "sha256-TBxTb+OSjjUDvs0+ZIKkKy07K6q9Tr7ylQJFoTCYC3M=";
 
   nativeBuildInputs = [ pkg-config ];
 
@@ -51,8 +58,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   meta = {
     description = "Wayland notification daemon and volume/brightness OSD that exits when idle";
-    homepage = "https://github.com/CPT-Dawn/Lucent";
-    changelog = "https://github.com/CPT-Dawn/Lucent/blob/v${finalAttrs.version}/CHANGELOG.md";
+    homepage = "https://github.com/philiptaron/Lucent";
+    changelog = "https://github.com/philiptaron/Lucent/blob/${finalAttrs.src.rev}/CHANGELOG.md";
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;
     mainProgram = "lucent";
