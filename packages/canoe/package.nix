@@ -1,5 +1,11 @@
 # Canoe, a stacking Wayland compositor with Win 3.x looks. It's not in nixpkgs; this follows the
-# package.nix in Canoe's own repository, building a release tag.
+# package.nix in Canoe's own repository.
+#
+# This builds philiptaron/canoe, a fork whose main branch is the commits we carry on top of
+# roblillack/canoe's main, rebased onto it about weekly. `h go philiptaron/canoe` is its clone
+# (`upstream` is roblillack's). To change Canoe, commit on the fork's main and push; to move to
+# upstream's latest, `git rebase upstream/main` there and force-push. Then point `rev` here at the
+# fork's main, with `version` the last release and the commit's date.
 {
   lib,
   rustPlatform,
@@ -40,29 +46,18 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "canoe";
-  version = "0.7.0-beta.3";
+  version = "0.7.0-beta.3-unstable-2026-11-30";
 
-  src = fetchFromGitHub {
-    owner = "roblillack";
-    repo = "canoe";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-zUKTUbhbGgX1IJhXqHpUQhsFU8OVXqYfVA32n4GZhnA=";
-  };
-
-  # Patches we carry, exported from commits on the keep-current-mode branch of the `h` clone of
-  # roblillack/canoe. To change one, or carry them to a new version:
-  # 1. `h go roblillack/canoe` and `git switch keep-current-mode`; if that's gone,
-  #    `git switch -c keep-current-mode v${finalAttrs.version}` and `git am` the patches here,
-  # 2. commit a change, or rebase onto the new version's tag,
-  # 3. and export them over the files here with
-  #    `git -c format.signoff=false format-patch v${finalAttrs.version} --no-numbered --zero-commit --no-signature`.
-  #
-  # - 0001 keeps the mode the console left on the monitor, so canoe's first frame is a page flip
+  # What the fork carries on upstream's main:
+  # - Canoe keeps the mode the console left on the monitor, so its first frame is a page flip
   #   rather than a modeset: zebul's console runs at 175Hz (`video=` in hosts/zebul/boot.nix), and
   #   the monitor's preferred mode is 60Hz.
-  patches = [
-    ./0001-udev-keep-the-mode-the-console-left-on-an-output.patch
-  ];
+  src = fetchFromGitHub {
+    owner = "philiptaron";
+    repo = "canoe";
+    rev = "da38f26a30d370e93db94cb151a2e4d9c528cb71";
+    hash = "sha256-/MJ7FqLTlhoF0PDBbKcv2Q71V5t77Bu8gIKBE7xaX0M=";
+  };
 
   cargoHash = "sha256-E9z0krSG/15ziMDd4v8PUYzkVMeFrGEFci2Hg8ldUqI=";
 
@@ -107,7 +102,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   meta = {
     description = "Stacking Wayland compositor with Win 3.x looks";
     homepage = "https://github.com/roblillack/canoe";
-    changelog = "https://github.com/roblillack/canoe/blob/v${finalAttrs.version}/CHANGELOG.md";
+    changelog = "https://github.com/philiptaron/canoe/blob/${finalAttrs.src.rev}/CHANGELOG.md";
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;
     mainProgram = "canoe";
