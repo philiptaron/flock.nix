@@ -42,5 +42,6 @@
     ./sound.nix
     ./sudo.nix
     ./tpm2.nix
+    ./wayshot.nix
   ];
 }
