@@ -21,16 +21,11 @@
   # service to check the password with. The terminal (Super+Shift+Return) is Ghostty, set below,
   # and fuzzel runs programs that want a terminal, like Vim, in Ghostty too.
   #
-  # Notifications are Lucent's (packages/lucent): D-Bus starts it for a notification, through the
-  # activation file it puts in the system profile's share/dbus-1, and it exits once the last one
-  # closes. `lucent` is also its command line, which runs its OSD.
-  #
   # fuzzel also lists logging out, rebooting and powering off. Logging out stops canoe.service, which
   # ends canoe-session and goes back to tuigreet; logind lets the active session reboot and power
   # off without asking.
   environment.systemPackages = [
     pkgs.fuzzel
-    pkgs.lucent
     pkgs.swaylock
     (pkgs.makeDesktopItem {
       name = "log-out";
@@ -57,10 +52,6 @@
   # `terminal_cmd` says otherwise. Lucent's count of missed notifications, an iconlet, goes in the
   # top-right corner, by the popups, and stays above windows, where it can be seen.
   #
-  # Lucent reads ~/.config/lucent/config.toml each time D-Bus starts it. Its popups take Canoe's
-  # look: Canoe's font (`sans`, at its 15 logical pixels, which is 11pt), solid colours from its
-  # palette (menu silver, title bar navy), and square corners with a black frame.
-  #
   # GTK 4 programs, libadwaita's included, read ~/.config/gtk-4.0/gtk.css above their own styles.
   # gtk.css takes them toward Canoe's look a widget at a time, starting with tab bars, like
   # Ghostty's: silver, with the shown tab highlighted navy.
@@ -83,38 +74,10 @@
       fuzzelConfig = ini.generate "fuzzel.ini" {
         main.terminal = "${lib.getExe pkgs.ghostty} -e";
       };
-      lucentConfig = toml.generate "lucent.toml" {
-        # 15 seconds rather than 5, unless the program asks for its own. One that times out before
-        # the pointer rests on it is kept, and counted by an iconlet on the desktop; double-clicking
-        # that shows them again.
-        general.timeout = 15000;
-
-        theme = {
-          preset = "opaque";
-          font = "sans";
-          app_name_size = 11;
-          summary_size = 11;
-          body_size = 11;
-          background = "#C0C0C0";
-          border = "#000000";
-          border_top = "#000000";
-          border_width = 2;
-          radius = 0;
-          padding = 10;
-          app_name = "#000080";
-          summary = "#000000";
-          body = "#000000";
-          accent = "#000080";
-          progress_track = "#808080";
-          progress_fill = "#000080";
-          critical = "#800000";
-        };
-      };
     in
     [
       "L+ %h/.config/canoe/canoe.toml - - - - ${canoeConfig}"
       "L+ %h/.config/fuzzel/fuzzel.ini - - - - ${fuzzelConfig}"
-      "L+ %h/.config/lucent/config.toml - - - - ${lucentConfig}"
       "L+ %h/.config/gtk-4.0/gtk.css - - - - ${./gtk.css}"
     ];
 
