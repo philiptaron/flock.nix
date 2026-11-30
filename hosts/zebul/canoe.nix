@@ -5,14 +5,23 @@
   # console left on the monitor, so its first frame is a page flip.
   services.displayManager.sessionPackages = [ pkgs.canoe ];
 
-  # What Canoe's key bindings start: foot (Super+Shift+Return), fuzzel (Super+Space) and swaylock
-  # (Super+L), which needs a PAM service to check the password with.
+  # What Canoe's key bindings start: fuzzel (Super+Space) and swaylock (Super+L), which needs a PAM
+  # service to check the password with. The terminal (Super+Shift+Return) is Ghostty, set below.
   environment.systemPackages = with pkgs; [
-    foot
     fuzzel
     swaylock
   ];
   security.pam.services.swaylock = { };
+
+  # Canoe reads its configuration only from ~/.config/canoe/canoe.toml. Its terminal is foot unless
+  # `terminal_cmd` says otherwise.
+  systemd.user.tmpfiles.users.philip.rules =
+    let
+      config = (pkgs.formats.toml { }).generate "canoe.toml" {
+        terminal_cmd = lib.getExe pkgs.ghostty;
+      };
+    in
+    [ "L+ %h/.config/canoe/canoe.toml - - - - ${config}" ];
 
   # Log in through greetd with tuigreet, a text greeter on tty1, in the console's font, so the boot
   # goes from bootvine's tree to the login and on to Canoe with no compositor in between: bootvine
