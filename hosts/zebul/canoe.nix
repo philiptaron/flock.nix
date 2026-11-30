@@ -19,8 +19,13 @@
 
   # What Canoe's key bindings start: fuzzel (Super+Space) and swaylock (Super+L), which needs a PAM
   # service to check the password with. The terminal (Super+Shift+Return) is Ghostty, set below.
+  #
+  # Notifications are Lucent's (packages/lucent): D-Bus starts it for a notification, through the
+  # activation file it puts in the system profile's share/dbus-1, and it exits once the last one
+  # closes. `lucent` is also its command line, which runs its OSD.
   environment.systemPackages = with pkgs; [
     fuzzel
+    lucent
     swaylock
   ];
   security.pam.services.swaylock = { };
