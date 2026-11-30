@@ -17,49 +17,21 @@
     environment.PATH = lib.mkForce null;
   };
 
-  # What Canoe's key bindings start: fuzzel (Super+Space) and swaylock (Super+L), which needs a PAM
-  # service to check the password with. The terminal (Super+Shift+Return) is Ghostty, set below,
-  # and fuzzel runs programs that want a terminal, like Vim, in Ghostty too.
-  #
-  # fuzzel also lists logging out, rebooting and powering off. Logging out stops canoe.service, which
-  # ends canoe-session and goes back to tuigreet; logind lets the active session reboot and power
-  # off without asking.
-  environment.systemPackages = [
-    pkgs.fuzzel
-    pkgs.swaylock
-    (pkgs.makeDesktopItem {
-      name = "log-out";
-      desktopName = "Log Out";
-      icon = "system-log-out";
-      exec = "systemctl --user stop canoe.service";
-    })
-    (pkgs.makeDesktopItem {
-      name = "reboot";
-      desktopName = "Reboot";
-      icon = "system-reboot";
-      exec = "systemctl reboot";
-    })
-    (pkgs.makeDesktopItem {
-      name = "power-off";
-      desktopName = "Power Off";
-      icon = "system-shutdown";
-      exec = "systemctl poweroff";
-    })
-  ];
+  # What Canoe's key bindings start, besides fuzzel (fuzzel.nix): swaylock (Super+L), which needs a
+  # PAM service to check the password with, and Ghostty (Super+Shift+Return), set below.
+  environment.systemPackages = [ pkgs.swaylock ];
   security.pam.services.swaylock = { };
 
   # Canoe reads its configuration only from ~/.config/canoe/canoe.toml. Its terminal is foot unless
-  # `terminal_cmd` says otherwise. Lucent's count of missed notifications, an iconlet, goes in the
-  # top-right corner, by the popups, and stays above windows, where it can be seen.
+  # `terminal_cmd` says otherwise. Lucent's (lucent.nix) count of missed notifications, an iconlet,
+  # goes in the top-right corner, by the popups, and stays above windows, where it can be seen.
   #
   # GTK 4 programs, libadwaita's included, read ~/.config/gtk-4.0/gtk.css above their own styles.
   # gtk.css takes them toward Canoe's look a widget at a time, starting with tab bars, like
   # Ghostty's: silver, with the shown tab highlighted navy.
   systemd.user.tmpfiles.users.philip.rules =
     let
-      toml = pkgs.formats.toml { };
-      ini = pkgs.formats.ini { };
-      canoeConfig = toml.generate "canoe.toml" {
+      canoeConfig = (pkgs.formats.toml { }).generate "canoe.toml" {
         terminal_cmd = lib.getExe pkgs.ghostty;
         rules = [
           {
@@ -69,15 +41,9 @@
           }
         ];
       };
-      # fuzzel runs a program whose desktop entry says `Terminal=true` in `$TERMINAL -e`, and
-      # nothing sets TERMINAL; without a terminal it runs the program bare, and Vim exits at once.
-      fuzzelConfig = ini.generate "fuzzel.ini" {
-        main.terminal = "${lib.getExe pkgs.ghostty} -e";
-      };
     in
     [
       "L+ %h/.config/canoe/canoe.toml - - - - ${canoeConfig}"
-      "L+ %h/.config/fuzzel/fuzzel.ini - - - - ${fuzzelConfig}"
       "L+ %h/.config/gtk-4.0/gtk.css - - - - ${./gtk.css}"
     ];
 
