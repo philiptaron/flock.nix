@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Mon, 30 Nov 2026 12:47:53 -0800
+Subject: [PATCH] gtk: let GTK use Vulkan
+
+Ghostty turned GTK's Vulkan support off before GTK started, overriding
+GDK_DISABLE from the environment, so GTK drew every window with its GL
+renderer, which has been seen to flicker on NVIDIA. Leave the renderer
+to GTK, which prefers Vulkan, and to GSK_RENDERER and GDK_DISABLE, which
+a user can set as with any other GTK program. With nothing to disable,
+Ghostty no longer sets GDK_DISABLE at all.
+---
+ src/apprt/gtk/class/application.zig | 20 +++++++++++++-------
+ 1 file changed, 13 insertions(+), 7 deletions(-)
+
+diff --git a/src/apprt/gtk/class/application.zig b/src/apprt/gtk/class/application.zig
+index 08d5d7c303358..7a27e6aa32d1d 100644
+--- a/src/apprt/gtk/class/application.zig
++++ b/src/apprt/gtk/class/application.zig
+@@ -3265,11 +3265,14 @@ fn setGtkEnv(config: *const CoreConfig) std.Io.Writer.Error!void {
+     };
+ 
+     const gdk_disable: struct {
+-        // Even though we don't use GTK's GL context anymore, there can still
+-        // occasionally be conflicts when Vulkan and OpenGL are used together.
+-        // Disabling Vulkan also saves hundreds of milliseconds of initialization
+-        // time on certain systems.
+-        vulkan: bool = true,
++        // GTK draws the window, the terminal's texture included, with its
++        // default renderer, which is Vulkan where that works. Ghostty used to
++        // turn Vulkan off: there could occasionally be conflicts when Vulkan
++        // and OpenGL are used together, and it costs hundreds of milliseconds
++        // of initialization time on certain systems. But GTK's GL renderer
++        // has been seen to flicker on NVIDIA, where its Vulkan one may not,
++        // so leave the choice to GTK and to GSK_RENDERER and GDK_DISABLE.
++        vulkan: bool = false,
+     } = .{};
+ 
+     {
+@@ -3302,8 +3305,11 @@ fn setGtkEnv(config: *const CoreConfig) std.Io.Writer.Error!void {
+         }
+         try writer.writeByte(0);
+         const value = writer.buffered();
+-        log.warn("setting GDK_DISABLE={s}", .{value[0 .. value.len - 1]});
+-        _ = setenv("GDK_DISABLE", @ptrCast(value[0 .. value.len - 1 :0]), 1);
++        // With nothing to disable, keep any GDK_DISABLE from the environment.
++        if (value.len > 1) {
++            log.warn("setting GDK_DISABLE={s}", .{value[0 .. value.len - 1]});
++            _ = setenv("GDK_DISABLE", @ptrCast(value[0 .. value.len - 1 :0]), 1);
++        }
+     }
+ 
+     // Sync environ after altering system env
