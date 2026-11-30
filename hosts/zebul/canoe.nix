@@ -43,6 +43,24 @@
         terminal_cmd = lib.getExe pkgs.ghostty;
       };
       lucentConfig = toml.generate "lucent.toml" {
+        # 15 seconds rather than 5, unless the program asks for its own; Lucent keeps no history,
+        # so one gone unseen is missed.
+        general.timeout = 15000;
+
+        # Messages and calls stay until they're clicked. Zoom's name is unconfirmed: its binary
+        # calls it Zoom Workplace throughout.
+        rule =
+          map
+            (app_name: {
+              inherit app_name;
+              timeout = 0;
+            })
+            [
+              "Slack"
+              "zoom"
+              "Zoom Workplace"
+            ];
+
         theme = {
           preset = "opaque";
           font = "sans";
