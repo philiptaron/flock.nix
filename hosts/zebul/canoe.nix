@@ -26,9 +26,9 @@
   # (Super+Space) fuzzel (fuzzel.nix), and the lock (Super+L) swaylock. Lucent's (lucent.nix) count of missed notifications, an iconlet,
   # goes in the top-right corner, by the popups, and stays above windows, where it can be seen.
   #
-  # Print Screen takes screenshots (packages/screenshot), on GNOME's keys: Print drags out a region,
-  # Shift+Print takes every screen, and Alt+Print a window, picked in fuzzel. Each is saved in
-  # ~/Pictures/Screenshots and copied, and its notification opens it when clicked.
+  # Print Screen takes screenshots with wayshot (wayshot.nix), on GNOME's keys: Print drags out a
+  # region, Shift+Print takes every screen, and Alt+Print a window, picked in fuzzel. Each is saved
+  # in ~/Pictures/Screenshots and copied, and its notification opens it when clicked.
   #
   # GTK 4 programs, libadwaita's included, read ~/.config/gtk-4.0/gtk.css above their own styles.
   # gtk.css takes them toward Canoe's look a widget at a time, starting with tab bars, like
@@ -41,16 +41,13 @@
         lock_cmd = lib.getExe pkgs.swaylock;
         hotkeys = {
           "Print" = [
-            (lib.getExe pkgs.screenshot)
-            "region"
+            (lib.getExe pkgs.wayshot)
+            "--geometry"
           ];
-          "Shift+Print" = [
-            (lib.getExe pkgs.screenshot)
-            "screen"
-          ];
+          "Shift+Print" = [ (lib.getExe pkgs.wayshot) ];
           "Alt+Print" = [
-            (lib.getExe pkgs.screenshot)
-            "window"
+            (lib.getExe pkgs.wayshot)
+            "--choose-toplevel"
           ];
         };
         rules = [
