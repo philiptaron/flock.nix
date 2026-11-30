@@ -30,6 +30,7 @@
     ./boot.nix
     ./canoe.nix
     ./deployment.nix
+    ./greetd.nix
     ./h.nix
     ./hardware.nix
     ./kernel/default.nix
