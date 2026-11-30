@@ -1,0 +1,416 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Mon, 30 Nov 2026 14:47:36 -0800
+Subject: [PATCH] feat: choose outputs and windows with a dmenu-style command
+
+--choose-output and --choose-toplevel asked in the terminal, so they
+couldn't be bound to a key. --chooser, or `chooser` in [base], names a
+command that wayshot runs as dmenu is: it reads the choices on stdin,
+one per line, and prints the one chosen; printing nothing or failing
+cancels. Labels are made unique, so two windows with the same title
+can't be confused.
+---
+ config.toml                   |  3 ++
+ docs/wayshot.1.scd            | 10 ++++-
+ docs/wayshot.5.scd            | 13 ++++++
+ wayshot/src/cli.rs            |  6 +++
+ wayshot/src/config.rs         |  2 +
+ wayshot/src/screenshot.rs     | 80 ++++++++++++++++++++++++++++++-----
+ wayshot/src/settings.rs       | 13 ++++--
+ wayshot/src/tests/chooser.rs  | 43 +++++++++++++++++++
+ wayshot/src/tests/mod.rs      |  1 +
+ wayshot/src/tests/settings.rs | 29 ++++++++++++-
+ 10 files changed, 183 insertions(+), 17 deletions(-)
+ create mode 100644 wayshot/src/tests/chooser.rs
+
+diff --git a/config.toml b/config.toml
+index 0b2c8fc7b9d05..00e3afc6d5180 100644
+--- a/config.toml
++++ b/config.toml
+@@ -18,6 +18,9 @@ stdout = false
+ log_level = "info"
+ # should show desktop notifications?
+ notifications = true
++# command to choose an output or window with (--choose-output, --choose-toplevel), run as dmenu
++# is: choices on stdin, one per line, and the chosen one printed. Unset asks in the terminal.
++# chooser = "fuzzel --dmenu"
+ 
+ [file]
+ # screenshots directory (not a file!)
+diff --git a/docs/wayshot.1.scd b/docs/wayshot.1.scd
+index 602fe708c8e04..bdc54bd7b6168 100644
+--- a/docs/wayshot.1.scd
++++ b/docs/wayshot.1.scd
+@@ -81,14 +81,20 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
+ 	Capture a specific output/display by name. Use *--list-outputs* to discover names.
+ 
+ *--choose-output*
+-	Present a fuzzy selector for output/display selection.
++	Present a fuzzy selector for output/display selection, or run *--chooser* if given.
+ 
+ *--toplevel <Identifier>*, *--window <Identifier>*
+ 	Capture a specific toplevel window identified by its "identifier" string.
+ 	Use *--list-toplevels* to discover available strings.
+ 
+ *--choose-toplevel*, *--choose-window*
+-	Present a fuzzy selector for toplevel/window selection.
++	Present a fuzzy selector for toplevel/window selection, or run *--chooser* if given.
++
++*--chooser* <_COMMAND_>
++	Choose for *--choose-output* and *--choose-toplevel* with _COMMAND_, run with *sh -c* as
++	*dmenu*(1) is: it reads the choices on stdin, one per line, and prints the one chosen.
++	Printing nothing, or exiting with a failure, cancels. Overrides *chooser* in the config file.
++	Example: *wayshot --choose-toplevel --chooser "fuzzel --dmenu"*
+ 
+ ## Capture options (how to capture)
+ 
+diff --git a/docs/wayshot.5.scd b/docs/wayshot.5.scd
+index a43baad87236d..f259df35e50a2 100644
+--- a/docs/wayshot.5.scd
++++ b/docs/wayshot.5.scd
+@@ -109,6 +109,19 @@ This section documents the *[base]* table of the configuration file
+ 
+ 	Default: _true_
+ 
++*chooser* = _"<string>"_
++
++	Command to choose with for *--choose-output* and *--choose-toplevel*, run with
++	*sh -c* as *dmenu*(1) is: it reads the choices on stdin, one per line, and prints
++	the one chosen. Printing nothing, or exiting with a failure, cancels.
++	If not set, wayshot asks in the terminal.
++
++	Examples:
++		- chooser = "fuzzel --dmenu"
++		- chooser = "wofi --dmenu"
++
++	Default: _unset_
++
+ # FILE
+ 
+ This section documents the *[file]* table of the configuration file
+diff --git a/wayshot/src/cli.rs b/wayshot/src/cli.rs
+index 5cd40a983d8dc..fe48e0efe85ea 100644
+--- a/wayshot/src/cli.rs
++++ b/wayshot/src/cli.rs
+@@ -146,6 +146,12 @@ pub struct Cli {
+     #[arg(long, alias = "choose-window", conflicts_with_all = ["geometry", "geometry_string", "output", "choose_output", "toplevel"])]
+     pub choose_toplevel: bool,
+ 
++    /// Command to choose with for --choose-output and --choose-toplevel, run with `sh -c` as dmenu
++    /// is: it reads the choices on stdin, one per line, and prints the one chosen.
++    /// Example: --chooser "fuzzel --dmenu"
++    #[arg(long, value_name = "COMMAND", verbatim_doc_comment)]
++    pub chooser: Option<String>,
++
+     // ─── Capture options (how to capture) ────────────────────────────────────
+     /// Include the cursor in the screenshot.
+     #[arg(short, long)]
+diff --git a/wayshot/src/config.rs b/wayshot/src/config.rs
+index 488053bf45239..46ee294642572 100644
+--- a/wayshot/src/config.rs
++++ b/wayshot/src/config.rs
+@@ -54,6 +54,7 @@ pub struct Base {
+     pub notifications: Option<bool>,
+     pub geometry_foreground_color: Option<String>,
+     pub geometry_background_color: Option<String>,
++    pub chooser: Option<String>,
+ }
+ 
+ impl Default for Base {
+@@ -70,6 +71,7 @@ impl Default for Base {
+             notifications: Some(true),
+             geometry_foreground_color: None,
+             geometry_background_color: None,
++            chooser: None,
+         }
+     }
+ }
+diff --git a/wayshot/src/screenshot.rs b/wayshot/src/screenshot.rs
+index f216a462af741..43fd281e20cf1 100644
+--- a/wayshot/src/screenshot.rs
++++ b/wayshot/src/screenshot.rs
+@@ -6,6 +6,8 @@ use crate::utils::get_region_area;
+ use dialoguer::{FuzzySelect, theme::ColorfulTheme};
+ use eyre::{Result, bail};
+ use libwayshot::WayshotConnection;
++use std::io::Write;
++use std::process::{Command, Stdio};
+ 
+ /// The user backed out of choosing what to capture. It's an error, so wayshot exits with a
+ /// failure status, but not one to notify about.
+@@ -42,12 +44,13 @@ pub enum CaptureMode {
+     GeometryRegion(libwayshot::LogicalRegion),
+     /// A specific toplevel window by its identifier string.
+     Toplevel(String),
+-    /// Interactive fuzzy-select from active toplevel windows.
+-    ChooseToplevel,
++    /// Interactively choose one of the active toplevel windows: with `chooser`, a dmenu-style
++    /// command, if given, or else in the terminal.
++    ChooseToplevel { chooser: Option<String> },
+     /// A named output/display.
+     Output(String),
+-    /// Interactive fuzzy-select from available outputs.
+-    ChooseOutput,
++    /// Interactively choose one of the outputs, as for `ChooseToplevel`.
++    ChooseOutput { chooser: Option<String> },
+     /// Every connected output at once.
+     All,
+ }
+@@ -77,9 +80,13 @@ pub fn capture(
+             Ok((image, ShotResult::Area))
+         }
+         CaptureMode::Toplevel(name) => capture_toplevel_by_identifier(conn, name, cursor),
+-        CaptureMode::ChooseToplevel => capture_toplevel_interactive(conn, cursor),
++        CaptureMode::ChooseToplevel { chooser } => {
++            capture_toplevel_interactive(conn, cursor, chooser.as_deref())
++        }
+         CaptureMode::Output(name) => capture_output_by_name(conn, name, cursor),
+-        CaptureMode::ChooseOutput => capture_output_interactive(conn, cursor),
++        CaptureMode::ChooseOutput { chooser } => {
++            capture_output_interactive(conn, cursor, chooser.as_deref())
++        }
+         CaptureMode::All => Ok((conn.screenshot_all(cursor)?, ShotResult::All)),
+     }
+ }
+@@ -149,14 +156,15 @@ fn capture_toplevel_by_identifier(
+ fn capture_toplevel_interactive(
+     conn: &WayshotConnection,
+     cursor: bool,
++    chooser: Option<&str>,
+ ) -> Result<(image::DynamicImage, ShotResult)> {
+     let toplevels = conn.get_all_toplevels();
+     let active: Vec<_> = toplevels.iter().filter(|t| t.active).collect();
+     if active.is_empty() {
+         bail!("No active toplevel windows found!");
+     }
+-    let names: Vec<String> = active.iter().map(|t| t.id_and_title()).collect();
+-    let idx = fuzzy_select(&names)?;
++    let names = unique_lines(active.iter().map(|t| t.id_and_title()));
++    let idx = choose(&names, chooser)?;
+     Ok((
+         conn.screenshot_toplevel(active[idx], cursor)?,
+         ShotResult::Toplevel {
+@@ -186,10 +194,11 @@ fn capture_output_by_name(
+ fn capture_output_interactive(
+     conn: &WayshotConnection,
+     cursor: bool,
++    chooser: Option<&str>,
+ ) -> Result<(image::DynamicImage, ShotResult)> {
+     let outputs = conn.get_all_outputs();
+-    let names: Vec<&str> = outputs.iter().map(|o| o.name.as_str()).collect();
+-    let idx = fuzzy_select(&names)?;
++    let names = unique_lines(outputs.iter().map(|o| o.name.clone()));
++    let idx = choose(&names, chooser)?;
+     Ok((
+         conn.screenshot_single_output(&outputs[idx], cursor)?,
+         ShotResult::Output {
+@@ -198,6 +207,57 @@ fn capture_output_interactive(
+     ))
+ }
+ 
++/// Makes each of `labels` one line, different from the others, so that the line a chooser prints
++/// names one item: a label that's already been seen gets " (2)", " (3)" and so on.
++pub(crate) fn unique_lines(labels: impl IntoIterator<Item = String>) -> Vec<String> {
++    let mut lines: Vec<String> = Vec::new();
++    for label in labels {
++        let label = label.replace(['\n', '\r'], " ");
++        let mut line = label.clone();
++        let mut n = 1;
++        while lines.contains(&line) {
++            n += 1;
++            line = format!("{label} ({n})");
++        }
++        lines.push(line);
++    }
++    lines
++}
++
++/// Asks which of `items` to capture: with `chooser`, if given, or else in the terminal.
++fn choose(items: &[String], chooser: Option<&str>) -> Result<usize> {
++    match chooser {
++        Some(command) => run_chooser(command, items),
++        None => fuzzy_select(items),
++    }
++}
++
++/// Runs `command` with `sh -c`, as dmenu is run: it reads `items` on stdin, one per line, and
++/// prints the one chosen. Printing nothing, or exiting with a failure, cancels.
++pub(crate) fn run_chooser(command: &str, items: &[String]) -> Result<usize> {
++    let mut child = Command::new("sh")
++        .args(["-c", command])
++        .stdin(Stdio::piped())
++        .stdout(Stdio::piped())
++        .spawn()
++        .map_err(|e| eyre::eyre!("Failed to run the chooser `{command}`: {e}"))?;
++    let mut input = items.join("\n");
++    input.push('\n');
++    if let Some(mut stdin) = child.stdin.take() {
++        // A chooser that exits before reading everything has been answered by its status.
++        let _ = stdin.write_all(input.as_bytes());
++    }
++    let output = child.wait_with_output()?;
++    let printed = String::from_utf8_lossy(&output.stdout);
++    let chosen = printed.trim_end_matches(['\n', '\r']);
++    if !output.status.success() || chosen.is_empty() {
++        bail!(Cancelled);
++    }
++    items.iter().position(|item| item == chosen).ok_or_else(|| {
++        eyre::eyre!("The chooser printed {chosen:?}, which isn't one of the choices")
++    })
++}
++
+ /// Asks which of `items` to capture, in the terminal. Esc cancels.
+ fn fuzzy_select<T: ToString + std::fmt::Display>(items: &[T]) -> Result<usize> {
+     let chosen = FuzzySelect::with_theme(&ColorfulTheme::default())
+diff --git a/wayshot/src/settings.rs b/wayshot/src/settings.rs
+index e7b8d59a4d9de..7a3ba81dc8755 100644
+--- a/wayshot/src/settings.rs
++++ b/wayshot/src/settings.rs
+@@ -145,7 +145,13 @@ impl AppSettings {
+                 break 'cmd Command::ColorPicker(fmt);
+             }
+             let output = cli.output.clone().or_else(|| base.output.clone());
+-            Command::Screenshot(Self::resolve_capture_mode(cli, output, geometry_config))
++            let chooser = cli.chooser.clone().or_else(|| base.chooser.clone());
++            Command::Screenshot(Self::resolve_capture_mode(
++                cli,
++                output,
++                chooser,
++                geometry_config,
++            ))
+         };
+ 
+         AppSettings {
+@@ -170,6 +176,7 @@ impl AppSettings {
+     fn resolve_capture_mode(
+         cli: &Cli,
+         output: Option<String>,
++        chooser: Option<String>,
+         geometry_config: Geometry,
+     ) -> CaptureMode {
+         if let Some(region) = &cli.geometry_string {
+@@ -207,11 +214,11 @@ impl AppSettings {
+         if let Some(ref name) = cli.toplevel {
+             CaptureMode::Toplevel(name.clone())
+         } else if cli.choose_toplevel {
+-            CaptureMode::ChooseToplevel
++            CaptureMode::ChooseToplevel { chooser }
+         } else if let Some(name) = output {
+             CaptureMode::Output(name)
+         } else if cli.choose_output {
+-            CaptureMode::ChooseOutput
++            CaptureMode::ChooseOutput { chooser }
+         } else {
+             CaptureMode::All
+         }
+diff --git a/wayshot/src/tests/chooser.rs b/wayshot/src/tests/chooser.rs
+new file mode 100644
+index 0000000000000..072aa3fd9058e
+--- /dev/null
++++ b/wayshot/src/tests/chooser.rs
+@@ -0,0 +1,43 @@
++//! Tests for the dmenu-style chooser behind `--chooser`. They run commands with `sh`, so they need
++//! no compositor.
++
++use crate::screenshot::{Cancelled, run_chooser, unique_lines};
++
++fn items() -> Vec<String> {
++    unique_lines(["eDP-1", "HDMI-A-1", "DP-2"].map(String::from))
++}
++
++#[test]
++fn chooser_gets_the_items_and_picks_the_line_it_prints() {
++    assert_eq!(run_chooser("sed -n 2p", &items()).unwrap(), 1);
++    assert_eq!(run_chooser("tail -n 1", &items()).unwrap(), 2);
++}
++
++#[test]
++fn chooser_printing_nothing_cancels() {
++    let error = run_chooser("cat >/dev/null", &items()).unwrap_err();
++    assert!(error.downcast_ref::<Cancelled>().is_some());
++}
++
++#[test]
++fn chooser_failing_cancels() {
++    let error = run_chooser("head -n 1; exit 1", &items()).unwrap_err();
++    assert!(error.downcast_ref::<Cancelled>().is_some());
++}
++
++#[test]
++fn chooser_printing_something_else_is_an_error() {
++    let error = run_chooser("echo VGA-1", &items()).unwrap_err();
++    assert!(error.downcast_ref::<Cancelled>().is_none());
++}
++
++#[test]
++fn chooser_that_reads_nothing_still_answers() {
++    assert_eq!(run_chooser("echo DP-2", &items()).unwrap(), 2);
++}
++
++#[test]
++fn unique_lines_numbers_repeats_and_flattens_newlines() {
++    let lines = unique_lines(["a", "b", "a", "a", "two\nlines"].map(String::from));
++    assert_eq!(lines, ["a", "b", "a (2)", "a (3)", "two lines"]);
++}
+diff --git a/wayshot/src/tests/mod.rs b/wayshot/src/tests/mod.rs
+index b148c5a90d5e2..b13c2bd0bdb07 100644
+--- a/wayshot/src/tests/mod.rs
++++ b/wayshot/src/tests/mod.rs
+@@ -6,6 +6,7 @@
+ //! themselves at runtime when `WAYLAND_DISPLAY` is unset so this module stays
+ //! green without one.
+ 
++mod chooser;
+ mod cli;
+ #[cfg(feature = "clipboard")]
+ mod clipboard;
+diff --git a/wayshot/src/tests/settings.rs b/wayshot/src/tests/settings.rs
+index a4ffe667b12ab..c3a2cea63f30f 100644
+--- a/wayshot/src/tests/settings.rs
++++ b/wayshot/src/tests/settings.rs
+@@ -274,10 +274,35 @@ fn choose_toplevel_flag_selects_choose_toplevel_capture_mode() {
+     let settings = AppSettings::resolve(&cli(&["--choose-toplevel"]), &Config::default());
+     assert!(matches!(
+         settings.command,
+-        Command::Screenshot(CaptureMode::ChooseToplevel)
++        Command::Screenshot(CaptureMode::ChooseToplevel { chooser: None })
+     ));
+ }
+ 
++#[test]
++fn chooser_comes_from_cli_over_config() {
++    let config = config_with_base(Base {
++        chooser: Some("wofi --dmenu".to_string()),
++        ..Base::default()
++    });
++    let from_config = AppSettings::resolve(&cli(&["--choose-toplevel"]), &config);
++    match from_config.command {
++        Command::Screenshot(CaptureMode::ChooseToplevel { chooser }) => {
++            assert_eq!(chooser.as_deref(), Some("wofi --dmenu"))
++        }
++        _ => panic!("expected ChooseToplevel capture mode"),
++    }
++    let from_cli = AppSettings::resolve(
++        &cli(&["--choose-output", "--chooser", "fuzzel --dmenu"]),
++        &config,
++    );
++    match from_cli.command {
++        Command::Screenshot(CaptureMode::ChooseOutput { chooser }) => {
++            assert_eq!(chooser.as_deref(), Some("fuzzel --dmenu"))
++        }
++        _ => panic!("expected ChooseOutput capture mode"),
++    }
++}
++
+ #[test]
+ fn output_flag_selects_output_capture_mode() {
+     let settings = AppSettings::resolve(&cli(&["-o", "eDP-1"]), &Config::default());
+@@ -318,7 +343,7 @@ fn choose_output_flag_selects_choose_output_capture_mode() {
+     let settings = AppSettings::resolve(&cli(&["--choose-output"]), &Config::default());
+     assert!(matches!(
+         settings.command,
+-        Command::Screenshot(CaptureMode::ChooseOutput)
++        Command::Screenshot(CaptureMode::ChooseOutput { chooser: None })
+     ));
+ }
+ 

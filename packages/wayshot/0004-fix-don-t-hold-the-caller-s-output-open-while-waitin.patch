@@ -1,0 +1,99 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Mon, 30 Nov 2026 14:48:05 -0800
+Subject: [PATCH] fix: don't hold the caller's output open while waiting on a
+ notification
+
+The process forked to wait on the notification's actions kept wayshot's
+stdout and stderr, so a caller reading them, as `$(wayshot ...)` or the
+notification fork test does, waited until the notification was clicked
+or closed. With a notification server that keeps unclicked notifications
+rather than closing them, that's forever. The fork now points them at
+/dev/null, as the clipboard's fork already did, through one helper.
+---
+ wayshot/src/clipboard.rs    | 12 ++----------
+ wayshot/src/notification.rs |  2 ++
+ wayshot/src/utils.rs        | 21 +++++++++++++++++++++
+ 3 files changed, 25 insertions(+), 10 deletions(-)
+
+diff --git a/wayshot/src/clipboard.rs b/wayshot/src/clipboard.rs
+index 36cb51c20425f..ea3102b901c85 100644
+--- a/wayshot/src/clipboard.rs
++++ b/wayshot/src/clipboard.rs
+@@ -1,10 +1,9 @@
+ //! Wayland clipboard integration.
+ 
+ use eyre::Result;
+-use std::os::fd::AsRawFd;
+ use wl_clipboard_rs::copy::{MimeType, Options, Source};
+ 
+-use crate::utils::EncodingFormat;
++use crate::utils::{EncodingFormat, detach_stdio};
+ 
+ /// Determine the correct MIME type for the given encoding format.
+ ///
+@@ -52,14 +51,7 @@ pub fn copy_to_clipboard(data: Vec<u8>, encoding: EncodingFormat) -> Result<()>
+             opts.copy(Source::Bytes(data.into()), mime)?;
+         }
+         0 => {
+-            if let Ok(devnull) = std::fs::File::open("/dev/null") {
+-                let fd = devnull.as_raw_fd();
+-                unsafe {
+-                    libc::dup2(fd, libc::STDIN_FILENO);
+-                    libc::dup2(fd, libc::STDOUT_FILENO);
+-                    libc::dup2(fd, libc::STDERR_FILENO);
+-                }
+-            }
++            detach_stdio();
+             opts.foreground(true);
+             let result = opts.copy(Source::Bytes(data.into()), mime);
+             std::process::exit(if result.is_ok() { 0 } else { 1 });
+diff --git a/wayshot/src/notification.rs b/wayshot/src/notification.rs
+index d5d19b65dc2d4..a1c09c510bfe4 100644
+--- a/wayshot/src/notification.rs
++++ b/wayshot/src/notification.rs
+@@ -7,6 +7,7 @@ use std::process::Command;
+ 
+ use crate::config::NotificationConfig;
+ use crate::screenshot::ShotResult;
++use crate::utils::detach_stdio;
+ 
+ const DEFAULT_TIMEOUT_MS: i32 = 5000;
+ 
+@@ -45,6 +46,7 @@ pub fn send_success(
+ 
+         match unsafe { libc::fork() } {
+             0 => {
++                detach_stdio();
+                 if let Ok(handle) = notification.show() {
+                     handle.wait_for_action(|action| {
+                         let mut command = match action {
+diff --git a/wayshot/src/utils.rs b/wayshot/src/utils.rs
+index a639961e76e32..894196ad7a8b8 100644
+--- a/wayshot/src/utils.rs
++++ b/wayshot/src/utils.rs
+@@ -418,3 +418,24 @@ fn encode_to_png_bytes(
+     image.write_with_encoder(PngEncoder::new_with_quality(&mut buf, compression, filter))?;
+     Ok(buf.into_inner())
+ }
++
++/// Points stdin, stdout and stderr at /dev/null, for a process forked to outlive wayshot. Left
++/// alone, it would hold the caller's pipes open, so a caller reading wayshot's output, as with
++/// `$(wayshot ...)`, would wait for it rather than for wayshot.
++#[cfg(any(feature = "clipboard", feature = "notifications"))]
++pub fn detach_stdio() {
++    use std::os::fd::AsRawFd;
++
++    if let Ok(devnull) = std::fs::OpenOptions::new()
++        .read(true)
++        .write(true)
++        .open("/dev/null")
++    {
++        let fd = devnull.as_raw_fd();
++        unsafe {
++            libc::dup2(fd, libc::STDIN_FILENO);
++            libc::dup2(fd, libc::STDOUT_FILENO);
++            libc::dup2(fd, libc::STDERR_FILENO);
++        }
++    }
++}

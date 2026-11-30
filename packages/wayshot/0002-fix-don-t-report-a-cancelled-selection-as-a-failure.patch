@@ -1,0 +1,177 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Mon, 30 Nov 2026 14:31:29 -0800
+Subject: [PATCH] fix: don't report a cancelled selection as a failure
+
+Pressing Esc while selecting a region, or in the output or window
+picker, sent a "Screenshot Failed" notification. Cancelling is now its
+own error: wayshot still exits with a failure status, as slurp does,
+but sends no notification.
+---
+ wayshot/src/screenshot.rs | 59 +++++++++++++++++++++++++++++++--------
+ wayshot/src/utils.rs      | 15 ++++++----
+ wayshot/src/wayshot.rs    |  3 +-
+ 3 files changed, 59 insertions(+), 18 deletions(-)
+
+diff --git a/wayshot/src/screenshot.rs b/wayshot/src/screenshot.rs
+index 6bf551a963fbe..f216a462af741 100644
+--- a/wayshot/src/screenshot.rs
++++ b/wayshot/src/screenshot.rs
+@@ -1,9 +1,25 @@
++#[cfg(feature = "selector")]
++use std::{cell::Cell, rc::Rc};
++
+ #[cfg(feature = "selector")]
+ use crate::utils::get_region_area;
+ use dialoguer::{FuzzySelect, theme::ColorfulTheme};
+ use eyre::{Result, bail};
+ use libwayshot::WayshotConnection;
+ 
++/// The user backed out of choosing what to capture. It's an error, so wayshot exits with a
++/// failure status, but not one to notify about.
++#[derive(Debug)]
++pub struct Cancelled;
++
++impl std::fmt::Display for Cancelled {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        f.write_str("selection cancelled")
++    }
++}
++
++impl std::error::Error for Cancelled {}
++
+ /// Describes what was captured, used to build the notification body.
+ #[derive(Debug, Clone)]
+ #[cfg_attr(not(feature = "notifications"), allow(dead_code))]
+@@ -78,16 +94,34 @@ fn capture_geometry(
+     background_color: Option<String>,
+ ) -> Result<(image::DynamicImage, ShotResult)> {
+     let image = if freeze {
+-        conn.screenshot_freeze(
+-            move |w_conn| {
+-                get_region_area(w_conn, foreground_color.clone(), background_color.clone())
+-                    .map_err(libwayshot::Error::FreezeCallbackError)
++        // The callback can only fail with a libwayshot error, so it flags a cancel here.
++        let cancelled = Rc::new(Cell::new(false));
++        let flag = Rc::clone(&cancelled);
++        let image = conn.screenshot_freeze(
++            move |w_conn| match get_region_area(
++                w_conn,
++                foreground_color.clone(),
++                background_color.clone(),
++            ) {
++                Ok(Some(region)) => Ok(region),
++                Ok(None) => {
++                    flag.set(true);
++                    Err(libwayshot::Error::FreezeCallbackError(
++                        Cancelled.to_string(),
++                    ))
++                }
++                Err(e) => Err(libwayshot::Error::FreezeCallbackError(e)),
+             },
+             cursor,
+-        )?
++        );
++        if cancelled.get() {
++            bail!(Cancelled);
++        }
++        image?
+     } else {
+         let region = get_region_area(conn, foreground_color, background_color)
+-            .map_err(|e| eyre::eyre!("{e}"))?;
++            .map_err(|e| eyre::eyre!("{e}"))?
++            .ok_or(Cancelled)?;
+         conn.screenshot(region, cursor)?
+     };
+     Ok((image, ShotResult::Area))
+@@ -122,7 +156,7 @@ fn capture_toplevel_interactive(
+         bail!("No active toplevel windows found!");
+     }
+     let names: Vec<String> = active.iter().map(|t| t.id_and_title()).collect();
+-    let idx = fuzzy_select(&names).ok_or_else(|| eyre::eyre!("No toplevel window selected!"))?;
++    let idx = fuzzy_select(&names)?;
+     Ok((
+         conn.screenshot_toplevel(active[idx], cursor)?,
+         ShotResult::Toplevel {
+@@ -155,7 +189,7 @@ fn capture_output_interactive(
+ ) -> Result<(image::DynamicImage, ShotResult)> {
+     let outputs = conn.get_all_outputs();
+     let names: Vec<&str> = outputs.iter().map(|o| o.name.as_str()).collect();
+-    let idx = fuzzy_select(&names).ok_or_else(|| eyre::eyre!("No output selected!"))?;
++    let idx = fuzzy_select(&names)?;
+     Ok((
+         conn.screenshot_single_output(&outputs[idx], cursor)?,
+         ShotResult::Output {
+@@ -164,11 +198,12 @@ fn capture_output_interactive(
+     ))
+ }
+ 
+-fn fuzzy_select<T: ToString + std::fmt::Display>(items: &[T]) -> Option<usize> {
+-    FuzzySelect::with_theme(&ColorfulTheme::default())
++/// Asks which of `items` to capture, in the terminal. Esc cancels.
++fn fuzzy_select<T: ToString + std::fmt::Display>(items: &[T]) -> Result<usize> {
++    let chosen = FuzzySelect::with_theme(&ColorfulTheme::default())
+         .with_prompt("Choose Screen")
+         .default(0)
+         .items(items)
+-        .interact()
+-        .ok()
++        .interact_opt()?;
++    Ok(chosen.ok_or(Cancelled)?)
+ }
+diff --git a/wayshot/src/utils.rs b/wayshot/src/utils.rs
+index fac755478ce2c..a639961e76e32 100644
+--- a/wayshot/src/utils.rs
++++ b/wayshot/src/utils.rs
+@@ -140,13 +140,14 @@ fn color_from_hex(rgba_hex: String) -> Result<libwaysip::Color, String> {
+         .map_err(|e| format!("Failed to parse color \"{rgba_hex}\" as rgba hex: {e}"))
+ }
+ 
+-/// Run WaySip area selection and return the chosen region. Used for both freeze and live paths.
++/// Run WaySip area selection and return the chosen region, or `None` if the user cancelled it
++/// with Esc. Used for both freeze and live paths.
+ #[cfg(feature = "selector")]
+ pub fn get_region_area(
+     conn: &libwayshot::WayshotConnection,
+     foreground_color: Option<String>,
+     background_color: Option<String>,
+-) -> Result<LogicalRegion, String> {
++) -> Result<Option<LogicalRegion>, String> {
+     let mut info = libwaysip::WaySip::new();
+     if let Some(color) = foreground_color {
+         info = info.with_border_text_color(color_from_hex(color)?);
+@@ -154,13 +155,17 @@ pub fn get_region_area(
+     if let Some(color) = background_color {
+         info = info.with_background_color(color_from_hex(color)?);
+     }
+-    let info = info
++    let Some(info) = info
+         .with_connection(conn.conn.clone())
+         .with_selection_type(libwaysip::SelectionType::Area)
+         .get()
+         .map_err(|e| e.to_string())?
+-        .ok_or_else(|| "No area selected".to_string())?;
+-    waysip_to_region(info.size(), info.left_top_point()).map_err(|e| e.to_string())
++    else {
++        return Ok(None);
++    };
++    waysip_to_region(info.size(), info.left_top_point())
++        .map(Some)
++        .map_err(|e| e.to_string())
+ }
+ 
+ /// Run WaySip point selection and return a 1×1 region. Used for both freeze and live paths.
+diff --git a/wayshot/src/wayshot.rs b/wayshot/src/wayshot.rs
+index 02a2270555521..cf0031354f303 100644
+--- a/wayshot/src/wayshot.rs
++++ b/wayshot/src/wayshot.rs
+@@ -180,7 +180,8 @@ fn main() -> Result<()> {
+                 }
+                 Err(e) => {
+                     #[cfg(feature = "notifications")]
+-                    if settings.notifications {
++                    if settings.notifications && e.downcast_ref::<screenshot::Cancelled>().is_none()
++                    {
+                         notification::send_failure(&e, &settings.notification);
+                     }
+                     Err(e)

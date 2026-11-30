@@ -1,0 +1,149 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Mon, 30 Nov 2026 14:28:05 -0800
+Subject: [PATCH] feat: open the screenshot from its notification
+
+Clicking the notification opened the screenshot's folder, and a custom
+`action` wasn't told which screenshot it was for. Now a click opens the
+screenshot itself with xdg-open, the Open Folder button opens its
+folder, and a custom `action` gets the screenshot's path as $1. The
+notification shows the screenshot as its image.
+---
+ config.toml                 |  8 +++----
+ docs/wayshot.5.scd          | 11 +++++----
+ wayshot/src/config.rs       |  2 +-
+ wayshot/src/notification.rs | 46 ++++++++++++++++++++++++++-----------
+ 4 files changed, 45 insertions(+), 22 deletions(-)
+
+diff --git a/config.toml b/config.toml
+index 8774d35e69fe8..0b2c8fc7b9d05 100644
+--- a/config.toml
++++ b/config.toml
+@@ -84,10 +84,10 @@ distance = 1
+ effort = 7
+ 
+ [notification]
+-# Command to run when the notification is clicked.
+-# The command is run exactly as provided with no arguments appended.
+-# If not set, opens the screenshot directory with xdg-open.
+-# action = "xdg-open PATH"
++# Command to run when the notification is clicked, with `sh -c`.
++# The saved screenshot's path is passed as $1.
++# If not set, opens the screenshot with xdg-open.
++# action = 'imv "$1"'
+ 
+ # Icon name shown in the notification (uses icon theme lookup).
+ # icon = "camera-photo"
+diff --git a/docs/wayshot.5.scd b/docs/wayshot.5.scd
+index da1f9786ed1e9..a43baad87236d 100644
+--- a/docs/wayshot.5.scd
++++ b/docs/wayshot.5.scd
+@@ -230,14 +230,17 @@ _Requires the_ *notifications* _feature (enabled by default)._
+ 
+ *action* = _"<string>"_
+ 
+-	Command to execute when the user clicks the notification.
+-	The command is run exactly as provided with no arguments appended.
+-	If not set, opens the screenshot directory with xdg-open.
++	Command to execute when the user clicks the notification, run with
++	*sh -c*. The saved screenshot's path is passed as _$1_.
++	If not set, opens the screenshot with xdg-open.
++	The notification's *Open Folder* button opens the screenshot's
++	directory with xdg-open.
+ 
+ 	Examples:
++		- action = 'imv "$1"' -> opens the screenshot in imv
+ 		- action = "xdg-open /home/user/Pictures" -> opens a fixed folder
+ 
+-	Default: _xdg-open <screenshot directory>_
++	Default: _xdg-open <screenshot>_
+ 
+ *icon* = _"<string>"_
+ 
+diff --git a/wayshot/src/config.rs b/wayshot/src/config.rs
+index fb9172702707b..488053bf45239 100644
+--- a/wayshot/src/config.rs
++++ b/wayshot/src/config.rs
+@@ -230,7 +230,7 @@ impl Png {
+ 
+ #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+ pub struct NotificationConfig {
+-    /// Shell command to run when the notification is clicked.
++    /// Shell command to run when the notification is clicked, with the screenshot's path as $1.
+     pub action: Option<String>,
+     /// Notification icon name (e.g. "camera-photo").
+     pub icon: Option<String>,
+diff --git a/wayshot/src/notification.rs b/wayshot/src/notification.rs
+index 3129fcec15264..d5d19b65dc2d4 100644
+--- a/wayshot/src/notification.rs
++++ b/wayshot/src/notification.rs
+@@ -29,29 +29,43 @@ pub fn send_success(
+     notification.body(&body);
+ 
+     if let Some(path) = saved_location {
+-        let dir_path = path
++        let file = path.to_string_lossy().into_owned();
++        let dir = path
+             .parent()
+             .unwrap_or(Path::new("."))
+             .to_string_lossy()
+-            .to_string();
++            .into_owned();
+ 
++        // Show the screenshot itself in the notification.
++        notification.hint(Hint::ImagePath(file.clone()));
++
++        // Clicking the notification opens the screenshot; the button opens its folder.
++        notification.action("default", "Open");
+         notification.action("open_location", "Open Folder");
+-        notification.action("default", "Open Folder");
+ 
+         match unsafe { libc::fork() } {
+             0 => {
+                 if let Ok(handle) = notification.show() {
+                     handle.wait_for_action(|action| {
+-                        if action == "open_location" || action == "default" {
+-                            let cmd = match &config.action {
+-                                Some(custom) => custom.clone(),
+-                                None => format!("xdg-open {dir_path}"),
+-                            };
+-                            let _ = Command::new("sh")
+-                                .args(["-c", &cmd])
+-                                .stdout(std::process::Stdio::null())
+-                                .stderr(std::process::Stdio::null())
+-                                .spawn();
++                        let mut command = match action {
++                            // A custom action gets the screenshot's path as $1.
++                            "default" => match &config.action {
++                                Some(custom) => {
++                                    let mut sh = Command::new("sh");
++                                    sh.args(["-c", custom, "sh", &file]);
++                                    sh
++                                }
++                                None => xdg_open(&file),
++                            },
++                            "open_location" => xdg_open(&dir),
++                            _ => return,
++                        };
++                        let spawned = command
++                            .stdout(std::process::Stdio::null())
++                            .stderr(std::process::Stdio::null())
++                            .spawn();
++                        if let Err(e) = spawned {
++                            tracing::error!("Failed to run the notification's action: {}", e);
+                         }
+                     });
+                 }
+@@ -69,6 +83,12 @@ pub fn send_success(
+     }
+ }
+ 
++fn xdg_open(path: &str) -> Command {
++    let mut command = Command::new("xdg-open");
++    command.arg(path);
++    command
++}
++
+ pub fn send_failure(error: &Error, config: &NotificationConfig) {
+     let _ = build_base_notification(config, false)
+         .urgency(Urgency::Critical)
