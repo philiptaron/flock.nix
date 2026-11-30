@@ -19,7 +19,7 @@
 
   # What Canoe's key bindings start, besides fuzzel (fuzzel.nix): swaylock (Super+L), which needs a
   # PAM service to check the password with, and Ghostty (Super+Shift+Return), set below.
-  environment.systemPackages = [ pkgs.swaylock ];
+  users.users.philip.packages = [ pkgs.swaylock ];
   security.pam.services.swaylock = { };
 
   # Canoe reads its configuration only from ~/.config/canoe/canoe.toml. Its terminal is foot unless
