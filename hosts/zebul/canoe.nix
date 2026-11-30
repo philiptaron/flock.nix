@@ -26,6 +26,10 @@
   # `terminal_cmd` says otherwise. Lucent's (lucent.nix) count of missed notifications, an iconlet,
   # goes in the top-right corner, by the popups, and stays above windows, where it can be seen.
   #
+  # Print Screen takes screenshots (packages/screenshot), on GNOME's keys: Print drags out a region,
+  # Shift+Print takes every screen, and Alt+Print a window, picked in fuzzel. Each is saved in
+  # ~/Pictures/Screenshots and copied, and its notification opens it when clicked.
+  #
   # GTK 4 programs, libadwaita's included, read ~/.config/gtk-4.0/gtk.css above their own styles.
   # gtk.css takes them toward Canoe's look a widget at a time, starting with tab bars, like
   # Ghostty's: silver, with the shown tab highlighted navy.
@@ -33,6 +37,20 @@
     let
       canoeConfig = (pkgs.formats.toml { }).generate "canoe.toml" {
         terminal_cmd = lib.getExe pkgs.ghostty;
+        hotkeys = {
+          "Print" = [
+            (lib.getExe pkgs.screenshot)
+            "region"
+          ];
+          "Shift+Print" = [
+            (lib.getExe pkgs.screenshot)
+            "screen"
+          ];
+          "Alt+Print" = [
+            (lib.getExe pkgs.screenshot)
+            "window"
+          ];
+        };
         rules = [
           {
             match_app_id = "lucent";
