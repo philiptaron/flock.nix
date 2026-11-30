@@ -116,7 +116,6 @@
     isNormalUser = true;
     description = "Philip Taron";
     extraGroups = [
-      "libvirtd"
       "podman"
       "tss"
       "wheel"

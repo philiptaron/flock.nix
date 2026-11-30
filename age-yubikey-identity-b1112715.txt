@@ -1,0 +1,7 @@
+#       Serial: 15909732, Slot: 1
+#         Name: ZEBUL
+#      Created: Thu, 22 Oct 2026 00:01:28 +0000
+#   PIN policy: Never  (A PIN is NOT required to decrypt)
+# Touch policy: Cached (A physical touch is required for decryption, and is cached for 15 seconds)
+#    Recipient: age1yubikey1qd6xkms8rlwwast729fz564afe59jj7hv9vxgq5pksvn7gcdtuan7mll942
+AGE-PLUGIN-YUBIKEY-1VNPLYQYZKYGJW9GK8JRWG
