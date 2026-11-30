@@ -17,13 +17,13 @@
     environment.PATH = lib.mkForce null;
   };
 
-  # What Canoe's key bindings start, besides fuzzel (fuzzel.nix): swaylock (Super+L), which needs a
-  # PAM service to check the password with, and Ghostty (Super+Shift+Return), set below.
-  users.users.philip.packages = [ pkgs.swaylock ];
+  # swaylock, which Canoe runs on Super+L, needs a PAM service to check the password with.
   security.pam.services.swaylock = { };
 
-  # Canoe reads its configuration only from ~/.config/canoe/canoe.toml. Its terminal is foot unless
-  # `terminal_cmd` says otherwise. Lucent's (lucent.nix) count of missed notifications, an iconlet,
+  # Canoe reads its configuration only from ~/.config/canoe/canoe.toml. It runs what its key
+  # bindings start by their full paths, set here, rather than from PATH: the terminal
+  # (Super+Shift+Return), foot unless `terminal_cmd` says otherwise, is Ghostty, and the lock
+  # (Super+L) is swaylock. Lucent's (lucent.nix) count of missed notifications, an iconlet,
   # goes in the top-right corner, by the popups, and stays above windows, where it can be seen.
   #
   # Print Screen takes screenshots (packages/screenshot), on GNOME's keys: Print drags out a region,
@@ -37,6 +37,7 @@
     let
       canoeConfig = (pkgs.formats.toml { }).generate "canoe.toml" {
         terminal_cmd = lib.getExe pkgs.ghostty;
+        lock_cmd = lib.getExe pkgs.swaylock;
         hotkeys = {
           "Print" = [
             (lib.getExe pkgs.screenshot)
