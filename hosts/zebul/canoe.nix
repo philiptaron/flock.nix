@@ -8,6 +8,15 @@
   services.displayManager.sessionPackages = [ pkgs.canoe ];
   systemd.packages = [ pkgs.canoe ];
 
+  # Restarting Canoe ends the session, so a switch leaves the running one alone, as NixOS does for
+  # display managers; a new Canoe takes over at the next login. The drop-in this makes would also
+  # set the minimal PATH NixOS gives services, in place of the login's, which canoe-session hands
+  # the user manager and Canoe hands the programs it starts.
+  systemd.user.services.canoe = {
+    restartIfChanged = false;
+    environment.PATH = lib.mkForce null;
+  };
+
   # What Canoe's key bindings start: fuzzel (Super+Space) and swaylock (Super+L), which needs a PAM
   # service to check the password with. The terminal (Super+Shift+Return) is Ghostty, set below.
   environment.systemPackages = with pkgs; [
