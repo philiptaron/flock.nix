@@ -3,8 +3,9 @@
 # Those show the file's information in a Windows 3.1-style status bar along the bottom, in
 # Canoe's font, and open a file with its folder around it.
 #
-# The first two patches are for upstream: Lua as a build option, and the status bar. The third is
-# ours alone: it changes src/defaults.hpp, the configuration, as dwm's config.h would be changed.
+# The first three patches are for upstream: Lua as a build option, a fix for the window flashing
+# what's behind it while it's resized, and the status bar. The fourth is ours alone: it changes
+# src/defaults.hpp, the configuration, as dwm's config.h would be changed.
 { lib, prev }:
 
 prev.swayimg.overrideAttrs (old: {
@@ -12,8 +13,9 @@ prev.swayimg.overrideAttrs (old: {
   # overlays/default.nix says how to change them.
   patches = old.patches or [ ] ++ [
     ./0001-build-Make-Lua-optional.patch
-    ./0002-viewer-Add-a-status-bar.patch
-    ./0003-defaults-Show-file-information-in-a-status-bar-in-Ca.patch
+    ./0002-wayland-Don-t-commit-a-blank-buffer-while-resizing.patch
+    ./0003-viewer-Add-a-status-bar.patch
+    ./0004-defaults-Show-file-information-in-a-status-bar-in-Ca.patch
   ];
 
   mesonFlags = old.mesonFlags or [ ] ++ [ (lib.mesonEnable "lua" false) ];

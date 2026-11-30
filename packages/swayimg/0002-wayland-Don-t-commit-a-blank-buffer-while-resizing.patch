@@ -1,0 +1,107 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Mon, 30 Nov 2026 15:56:38 -0800
+Subject: [PATCH] wayland: Don't commit a blank buffer while resizing
+
+A resize replaces the window's buffer with a new one, which is
+transparent until something is drawn on it. If a frame drawn on the old
+buffer was waiting to be flushed, the flush committed the new, blank
+buffer instead, and the compositor showed what was behind the window.
+While a window is resized by dragging, that flashed on most frames.
+
+The buffer now knows whether it has been drawn on since it was
+allocated, and a flush skips one that hasn't; the redraw the resize asks
+for commits it once drawn. Unlock it before asking for the flush, so the
+flush sees what was drawn.
+---
+ src/ui_wayland.cpp | 21 ++++++++++++++++-----
+ src/ui_wayland.hpp | 17 +++++++++++++----
+ 2 files changed, 29 insertions(+), 9 deletions(-)
+
+diff --git a/src/ui_wayland.cpp b/src/ui_wayland.cpp
+index 28fe83c06f902..a58ff7bd8338f 100644
+--- a/src/ui_wayland.cpp
++++ b/src/ui_wayland.cpp
+@@ -848,6 +848,7 @@ bool WaylandBuffer::realloc(struct wl_shm* shm, size_t width, size_t height)
+     wl_shm_pool_destroy(pool);
+ 
+     pm.attach(Pixmap::ARGB, width, height, data);
++    drawn_on = false;
+ 
+     return true;
+ }
+@@ -871,6 +872,7 @@ Pixmap* WaylandBuffer::lock()
+ void WaylandBuffer::unlock()
+ {
+     assert(buffer);
++    drawn_on = true;
+     mutex.unlock();
+ }
+ 
+@@ -1041,10 +1043,18 @@ void UiWayland::run()
+             // buffer flush
+             if (fds[2].revents & POLLIN) {
+                 flush_event.reset();
+-                wl_surface_attach(wl.surface, wnd_buffer.get(), 0, 0);
+-                wl_surface_damage_buffer(wl.surface, 0, 0, wnd_buffer.width(),
+-                                         wnd_buffer.height());
+-                wl_surface_commit(wl.surface);
++                if (wnd_buffer.is_drawn_on()) {
++                    wl_surface_attach(wl.surface, wnd_buffer.get(), 0, 0);
++                    wl_surface_damage_buffer(wl.surface, 0, 0,
++                                             wnd_buffer.width(),
++                                             wnd_buffer.height());
++                    wl_surface_commit(wl.surface);
++                } else {
++                    // A resize replaced the buffer drawn on with a new, blank
++                    // one; the redraw it asked for will draw and commit that.
++                    // No frame is shown, so none will be done.
++                    wnd_buffer.draw_complete();
++                }
+             }
+ 
+             // read and handle key repeat events from timer
+@@ -1178,6 +1188,7 @@ Pixmap* UiWayland::lock_surface()
+ 
+ void UiWayland::commit_surface()
+ {
+-    flush_event.set();
++    // unlock first, so the flush sees the buffer as drawn on
+     wnd_buffer.unlock();
++    flush_event.set();
+ }
+diff --git a/src/ui_wayland.hpp b/src/ui_wayland.hpp
+index 1d4fbe7031b9e..e41969a2b6cb2 100644
+--- a/src/ui_wayland.hpp
++++ b/src/ui_wayland.hpp
+@@ -135,6 +135,14 @@ struct WaylandBuffer {
+      */
+     wl_buffer* get() { return buffer; }
+ 
++    /**
++     * Check if anything has been drawn on the buffer since it was allocated.
++     * A new buffer is transparent until then, so committing it would show
++     * what is behind the window.
++     * @return true if the buffer has been drawn on
++     */
++    [[nodiscard]] bool is_drawn_on() const { return drawn_on; }
++
+ private:
+     /**
+      * Destroy buffers.
+@@ -142,10 +150,11 @@ private:
+     void destroy();
+ 
+ private:
+-    std::atomic<bool> drawn = true; ///< Frame draw complete flag
+-    std::mutex mutex;               ///< Buffer lock
+-    wl_buffer* buffer = nullptr;    ///< Wayland buffer
+-    Pixmap pm;                      ///< Pixmap attached to the buffer
++    std::atomic<bool> drawn = true;     ///< Frame draw complete flag
++    std::atomic<bool> drawn_on = false; ///< Drawn on since allocated
++    std::mutex mutex;                   ///< Buffer lock
++    wl_buffer* buffer = nullptr;        ///< Wayland buffer
++    Pixmap pm;                          ///< Pixmap attached to the buffer
+ };
+ 
+ /** Wayland based user interface. */
