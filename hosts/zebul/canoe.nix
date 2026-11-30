@@ -22,8 +22,8 @@
 
   # Canoe reads its configuration only from ~/.config/canoe/canoe.toml. It runs what its key
   # bindings start by their full paths, set here, rather than from PATH: the terminal
-  # (Super+Shift+Return), foot unless `terminal_cmd` says otherwise, is Ghostty, and the lock
-  # (Super+L) is swaylock. Lucent's (lucent.nix) count of missed notifications, an iconlet,
+  # (Super+Shift+Return), foot unless `terminal_cmd` says otherwise, is Ghostty, the launcher
+  # (Super+Space) fuzzel (fuzzel.nix), and the lock (Super+L) swaylock. Lucent's (lucent.nix) count of missed notifications, an iconlet,
   # goes in the top-right corner, by the popups, and stays above windows, where it can be seen.
   #
   # Print Screen takes screenshots (packages/screenshot), on GNOME's keys: Print drags out a region,
@@ -37,6 +37,7 @@
     let
       canoeConfig = (pkgs.formats.toml { }).generate "canoe.toml" {
         terminal_cmd = lib.getExe pkgs.ghostty;
+        launcher_cmd = lib.getExe pkgs.fuzzel;
         lock_cmd = lib.getExe pkgs.swaylock;
         hotkeys = {
           "Print" = [
