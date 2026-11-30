@@ -28,7 +28,6 @@ in
   users.users.philip.packages = pkgs.callPackage ./philip-packages.nix { };
 
   systemd.user.tmpfiles.users.philip.rules = [
-    "L+ %h/.config/alacritty/alacritty.toml - - - - ${dotfiles}/alacritty.toml"
     "L+ %h/.config/gdb/gdbinit - - - - ${dotfiles}/gdbinit"
   ];
 }

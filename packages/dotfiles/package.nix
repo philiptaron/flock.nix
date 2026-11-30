@@ -44,7 +44,6 @@ runCommand "dotfiles" { } ''
   cp ${bashrc} $out/bashrc
 
   # Raw files
-  cp ${./alacritty/alacritty.toml} $out/alacritty.toml
   cp ${./curl/curlrc} $out/curlrc
   cp ${./gdb/gdbinit} $out/gdbinit
   mkdir -p $out/ghostty

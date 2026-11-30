@@ -7,10 +7,6 @@
   # https://github.com/str4d/age-plugin-yubikey
   age-plugin-yubikey,
 
-  # `alacritty` is a cross-platform, GPU-accelerated terminal emulator.
-  # https://github.com/alacritty/alacritty
-  alacritty,
-
   # `awscli2` is the command line interface for Amazon Web Services.
   # https://aws.amazon.com/cli/
   awscli2,

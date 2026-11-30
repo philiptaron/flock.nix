@@ -59,7 +59,7 @@ set synmaxcol=300               " Look only to column 300 to decide syntax
 set tabstop=4                   " Tab characters are always 4 characters away
 set tags=./tags;,tags;          " Just look for tags in the cwd.
 set tagcase=match               " `ignorecase` is useful for search but makes tagging slow
-set termguicolors               " Alacritty supports more colors
+set termguicolors               " Use 24-bit color; Ghostty supports it
 set textwidth=100               " Use 100 character-wide columns by default
 set ttimeout                    " Do time out when receiving input
 set ttimeoutlen=10              " Wait for 10 milliseconds for the next keycode
