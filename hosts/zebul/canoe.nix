@@ -31,7 +31,8 @@
   security.pam.services.swaylock = { };
 
   # Canoe reads its configuration only from ~/.config/canoe/canoe.toml. Its terminal is foot unless
-  # `terminal_cmd` says otherwise.
+  # `terminal_cmd` says otherwise. Lucent's count of missed notifications, an iconlet, goes in the
+  # top-right corner, by the popups, and stays above windows, where it can be seen.
   #
   # Lucent reads ~/.config/lucent/config.toml each time D-Bus starts it. Its popups take Canoe's
   # look: Canoe's font (`sans`, at its 15 logical pixels, which is 11pt), solid colours from its
@@ -41,10 +42,18 @@
       toml = pkgs.formats.toml { };
       canoeConfig = toml.generate "canoe.toml" {
         terminal_cmd = lib.getExe pkgs.ghostty;
+        rules = [
+          {
+            match_app_id = "lucent";
+            icon_anchor = "top-right";
+            icon_above_windows = true;
+          }
+        ];
       };
       lucentConfig = toml.generate "lucent.toml" {
-        # 15 seconds rather than 5, unless the program asks for its own; Lucent keeps no history,
-        # so one gone unseen is missed.
+        # 15 seconds rather than 5, unless the program asks for its own. One that times out before
+        # the pointer rests on it is kept, and counted by an iconlet on the desktop; double-clicking
+        # that shows them again.
         general.timeout = 15000;
 
         # Messages and calls stay until they're clicked. Zoom's name is unconfirmed: its binary
