@@ -12,7 +12,7 @@ in
   # fuzzel is Canoe's launcher, on Super+Space. Besides programs, it lists logging out, rebooting
   # and powering off. Logging out stops canoe.service, which ends canoe-session and goes back to
   # tuigreet; logind lets the active session reboot and power off without asking.
-  environment.systemPackages = [
+  users.users.philip.packages = [
     pkgs.fuzzel
     (pkgs.makeDesktopItem {
       name = "log-out";
