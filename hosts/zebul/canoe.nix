@@ -67,20 +67,6 @@
         # that shows them again.
         general.timeout = 15000;
 
-        # Messages and calls stay until they're clicked. Zoom's name is unconfirmed: its binary
-        # calls it Zoom Workplace throughout.
-        rule =
-          map
-            (app_name: {
-              inherit app_name;
-              timeout = 0;
-            })
-            [
-              "Slack"
-              "zoom"
-              "Zoom Workplace"
-            ];
-
         theme = {
           preset = "opaque";
           font = "sans";
