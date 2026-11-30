@@ -1,9 +1,53 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
+let
+  systemctl = "${config.systemd.package}/bin/systemctl";
+
+  # Canoe doesn't start graphical-session.target, which xdg-desktop-portal and other user services
+  # (yubikey-touch-detector) need. Once it's up, a startup command exports the session's
+  # environment to the user manager, then starts canoe-session.target, which binds the graphical
+  # session to it. Canoe exports the environment itself too, but without waiting for it.
+  startSession = pkgs.writeShellScript "canoe-session-start" ''
+    ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd \
+      WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
+    exec ${systemctl} --user start canoe-session.target
+  '';
+
+  # The session runs Canoe and stops the graphical session when it exits, so its services don't
+  # outlive it while the user manager stays up.
+  session = pkgs.writeShellScript "canoe-session" ''
+    ${lib.getExe pkgs.canoe} "$@"
+    status=$?
+    ${systemctl} --user stop canoe-session.target
+    exit $status
+  '';
+
+  # Canoe's session file, starting the session above. It keeps the name canoe.desktop, so
+  # tuigreet's remembered session still matches.
+  sessionPackage = pkgs.runCommand "canoe-session" { passthru.providedSessions = [ "canoe" ]; } ''
+    install -Dm644 ${pkgs.canoe}/share/wayland-sessions/canoe.desktop \
+      $out/share/wayland-sessions/canoe.desktop
+    substituteInPlace $out/share/wayland-sessions/canoe.desktop \
+      --replace-fail "Exec=${lib.getExe pkgs.canoe}" "Exec=${session}"
+  '';
+in
 {
   # The desktop is Canoe (packages/canoe), a stacking Wayland compositor. It keeps the mode the
   # console left on the monitor, so its first frame is a page flip.
-  services.displayManager.sessionPackages = [ pkgs.canoe ];
+  services.displayManager.sessionPackages = [ sessionPackage ];
+
+  systemd.user.targets.canoe-session = {
+    description = "Canoe session";
+    documentation = [ "man:systemd.special(7)" ];
+    bindsTo = [ "graphical-session.target" ];
+    wants = [ "graphical-session-pre.target" ];
+    after = [ "graphical-session-pre.target" ];
+  };
 
   # What Canoe's key bindings start: fuzzel (Super+Space) and swaylock (Super+L), which needs a PAM
   # service to check the password with. The terminal (Super+Shift+Return) is Ghostty, set below.
@@ -17,11 +61,12 @@
   # `terminal_cmd` says otherwise.
   systemd.user.tmpfiles.users.philip.rules =
     let
-      config = (pkgs.formats.toml { }).generate "canoe.toml" {
+      canoeConfig = (pkgs.formats.toml { }).generate "canoe.toml" {
         terminal_cmd = lib.getExe pkgs.ghostty;
+        startup_cmds = [ "${startSession}" ];
       };
     in
-    [ "L+ %h/.config/canoe/canoe.toml - - - - ${config}" ];
+    [ "L+ %h/.config/canoe/canoe.toml - - - - ${canoeConfig}" ];
 
   # Log in through greetd with tuigreet, a text greeter on tty1, in the console's font, so the boot
   # goes from bootvine's tree to the login and on to Canoe with no compositor in between: bootvine
