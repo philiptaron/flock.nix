@@ -51,6 +51,10 @@
   # https://github.com/int128/kubelogin
   kubelogin-oidc,
 
+  # `secret-tool` (from libsecret) stores and retrieves passwords in the Secret Service from the CLI.
+  # https://gnome.pages.gitlab.gnome.org/libsecret/
+  libsecret,
+
   # `oci-cli` is the command line interface for Oracle Cloud Infrastructure.
   # https://docs.oracle.com/en-us/iaas/Content/API/Concepts/cliconcepts.htm
   oci-cli,

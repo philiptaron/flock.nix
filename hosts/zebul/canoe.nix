@@ -79,8 +79,4 @@
 
   # wireplumber queries UPower and logs errors when it's not activatable.
   services.upower.enable = true;
-
-  # `secret-tool` (from libsecret) stores and retrieves passwords in the Secret Service from the CLI.
-  # https://gnome.pages.gitlab.gnome.org/libsecret/
-  users.users.philip.packages = [ pkgs.libsecret ];
 }
