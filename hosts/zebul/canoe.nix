@@ -18,7 +18,8 @@
   };
 
   # What Canoe's key bindings start: fuzzel (Super+Space) and swaylock (Super+L), which needs a PAM
-  # service to check the password with. The terminal (Super+Shift+Return) is Ghostty, set below.
+  # service to check the password with. The terminal (Super+Shift+Return) is Ghostty, set below,
+  # and fuzzel runs programs that want a terminal, like Vim, in Ghostty too.
   #
   # Notifications are Lucent's (packages/lucent): D-Bus starts it for a notification, through the
   # activation file it puts in the system profile's share/dbus-1, and it exits once the last one
@@ -40,6 +41,7 @@
   systemd.user.tmpfiles.users.philip.rules =
     let
       toml = pkgs.formats.toml { };
+      ini = pkgs.formats.ini { };
       canoeConfig = toml.generate "canoe.toml" {
         terminal_cmd = lib.getExe pkgs.ghostty;
         rules = [
@@ -49,6 +51,11 @@
             icon_above_windows = true;
           }
         ];
+      };
+      # fuzzel runs a program whose desktop entry says `Terminal=true` in `$TERMINAL -e`, and
+      # nothing sets TERMINAL; without a terminal it runs the program bare, and Vim exits at once.
+      fuzzelConfig = ini.generate "fuzzel.ini" {
+        main.terminal = "${lib.getExe pkgs.ghostty} -e";
       };
       lucentConfig = toml.generate "lucent.toml" {
         # 15 seconds rather than 5, unless the program asks for its own. One that times out before
@@ -94,6 +101,7 @@
     in
     [
       "L+ %h/.config/canoe/canoe.toml - - - - ${canoeConfig}"
+      "L+ %h/.config/fuzzel/fuzzel.ini - - - - ${fuzzelConfig}"
       "L+ %h/.config/lucent/config.toml - - - - ${lucentConfig}"
     ];
 
