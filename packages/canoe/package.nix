@@ -52,11 +52,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # - Canoe keeps the mode the console left on the monitor, so its first frame is a page flip
   #   rather than a modeset: zebul's console runs at 175Hz (`video=` in hosts/zebul/boot.nix), and
   #   the monitor's preferred mode is 60Hz.
+  # - Canoe's session runs it as the systemd user service canoe.service, which brings up
+  #   graphical-session.target, so xdg-desktop-portal 1.21 and later starts.
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "canoe";
-    rev = "da38f26a30d370e93db94cb151a2e4d9c528cb71";
-    hash = "sha256-/MJ7FqLTlhoF0PDBbKcv2Q71V5t77Bu8gIKBE7xaX0M=";
+    rev = "ff6578635ae0a05bac8b2b27d68bec20b3a81d56";
+    hash = "sha256-+NfKP3ElX6RnRGtfS0fOkQSW+HJ1Jwd5eSGf4fE1pLQ=";
   };
 
   cargoHash = "sha256-E9z0krSG/15ziMDd4v8PUYzkVMeFrGEFci2Hg8ldUqI=";
@@ -80,12 +82,20 @@ rustPlatform.buildRustPackage (finalAttrs: {
     wayland
   ];
 
-  # The session file names this build of Canoe, so a display manager starts it without Canoe on its
-  # PATH, and the portal routing for the "canoe" desktop goes next to it.
+  # The session file, canoe-session and canoe.service name this build of Canoe, so a display manager
+  # and systemd start it without Canoe on their PATH, and the portal routing for the "canoe" desktop
+  # goes next to it.
   postInstall = ''
     install -Dm644 contrib/canoe.desktop $out/share/wayland-sessions/canoe.desktop
     substituteInPlace $out/share/wayland-sessions/canoe.desktop \
-      --replace-fail "Exec=canoe" "Exec=$out/bin/canoe"
+      --replace-fail "Exec=canoe-session" "Exec=$out/bin/canoe-session"
+    install -Dm755 contrib/canoe-session $out/bin/canoe-session
+    substituteInPlace $out/bin/canoe-session \
+      --replace-fail "exec canoe" "exec $out/bin/canoe"
+    install -Dm644 contrib/canoe.service $out/lib/systemd/user/canoe.service
+    substituteInPlace $out/lib/systemd/user/canoe.service \
+      --replace-fail "ExecStart=canoe" "ExecStart=$out/bin/canoe"
+    install -Dm644 contrib/canoe-shutdown.target $out/lib/systemd/user/canoe-shutdown.target
     install -Dm644 contrib/canoe-portals.conf $out/share/xdg-desktop-portal/canoe-portals.conf
 
     installManPage canoe.1
