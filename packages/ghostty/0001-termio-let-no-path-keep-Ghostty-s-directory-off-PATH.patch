@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Tue, 1 Dec 2026 09:05:44 -0800
+Subject: [PATCH] termio: let no-path keep Ghostty's directory off PATH
+
+Turning off the `path` shell integration feature stopped the shell
+integration scripts from adding Ghostty's binary directory to PATH, but
+Ghostty had already added it to the PATH of the command it runs, with or
+without shell integration, so the directory was on PATH either way. Add
+it only with the feature on. GHOSTTY_BIN_DIR is still set, so scripts
+can find Ghostty without it on PATH.
+---
+ src/config/Config.zig | 2 ++
+ src/termio/Exec.zig   | 6 +++++-
+ 2 files changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/src/config/Config.zig b/src/config/Config.zig
+index 19667ab70ed86..fbb9636079590 100644
+--- a/src/config/Config.zig
++++ b/src/config/Config.zig
+@@ -2976,6 +2976,8 @@ keybind: Keybinds = .{},
+ ///     command is available in the shell even if shell init scripts reset PATH.
+ ///     This is particularly useful on macOS where PATH is often overridden by
+ ///     system scripts. The directory is only added if not already present.
++///     Ghostty also adds it to the PATH of the command it runs, with or without
++///     shell integration; `no-path` leaves both alone.
+ ///
+ /// SSH features work independently and can be combined for optimal experience:
+ /// when both `ssh-env` and `ssh-terminfo` are enabled, Ghostty will install its
+diff --git a/src/termio/Exec.zig b/src/termio/Exec.zig
+index df57e0f4f31e2..2cbf1c966b384 100644
+--- a/src/termio/Exec.zig
++++ b/src/termio/Exec.zig
+@@ -685,13 +685,17 @@ const Subprocess = struct {
+                 break :ghostty_path;
+             }];
+             const exe_dir = std.fs.path.dirname(exe_bin_path) orelse break :ghostty_path;
+-            log.debug("appending ghostty bin to path dir={s}", .{exe_dir});
+ 
+             // We always set this so that if the shell overwrites the path
+             // scripts still have a way to find the Ghostty binary when
+             // running in Ghostty.
+             try env.put("GHOSTTY_BIN_DIR", exe_dir);
+ 
++            // The `path` shell integration feature turned off leaves PATH
++            // as Ghostty was given it.
++            if (!cfg.shell_integration_features.path) break :ghostty_path;
++            log.debug("appending ghostty bin to path dir={s}", .{exe_dir});
++
+             // Append if we have a path. We want to append so that ghostty is
+             // the last priority in the path. If we don't have a path set
+             // then we just set it to the directory of the binary.
