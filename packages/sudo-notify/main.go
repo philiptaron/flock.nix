@@ -155,12 +155,16 @@ func watch(args []string) error {
 	conn.Signal(signals)
 
 	// Critical, so GNOME keeps the banner up instead of timing it out after four seconds and
-	// showing yubikey-touch-detector's in its place.
+	// showing yubikey-touch-detector's in its place. The sound, from the sound theme, calls me back
+	// to the key when I've looked away.
 	server := conn.Object(notifications, "/org/freedesktop/Notifications")
+	hints := map[string]dbus.Variant{
+		"urgency":    dbus.MakeVariant(byte(2)),
+		"sound-name": dbus.MakeVariant("window-attention"),
+	}
 	var id uint32
 	if err := server.Call(notifications+".Notify", 0,
-		"sudo", uint32(0), "auth-fingerprint-symbolic", title, body, []string{},
-		map[string]dbus.Variant{"urgency": dbus.MakeVariant(byte(2))}, int32(-1),
+		"sudo", uint32(0), "auth-fingerprint-symbolic", title, body, []string{}, hints, int32(-1),
 	).Store(&id); err != nil {
 		return err
 	}
