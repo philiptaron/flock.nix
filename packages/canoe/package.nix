@@ -8,7 +8,6 @@
   rustPlatform,
   fetchFromGitHub,
   pkg-config,
-  makeBinaryWrapper,
   installShellFiles,
   fontconfig,
   freetype,
@@ -43,7 +42,7 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "canoe";
-  version = "0.7.0-beta.3-unstable-2026-11-30";
+  version = "0.7.0-beta.3-unstable-2026-12-01";
 
   # What the fork carries on upstream's main:
   # - Canoe keeps the mode the console left on the monitor, so its first frame is a page flip
@@ -53,18 +52,23 @@ rustPlatform.buildRustPackage (finalAttrs: {
   #   graphical-session.target, so xdg-desktop-portal 1.21 and later starts.
   # - Canoe waits for a client's GPU to finish drawing a buffer before showing it, through explicit
   #   sync (linux-drm-syncobj-v1) or the buffer's implicit fences; Chromium flickered on NVIDIA.
+  # - The build can name the Xwayland Canoe starts (CANOE_XWAYLAND_DIR), so Xwayland stays off the
+  #   PATH of the programs Canoe launches.
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "canoe";
-    rev = "f596fec02d45d2ed7fa3b6c77b7e21f7012f653a";
-    hash = "sha256-ukzMGVRGEbsPRsp56+6w2DXB/3Q7sj06QAPVbPICows=";
+    rev = "2d922216b6f6e9e7e194c4b0c11299c4948cc65f";
+    hash = "sha256-szIWBTgubyhX90wfnd9C3EM76MqCEXypdPKE1gWgNMU=";
   };
 
   cargoHash = "sha256-GVFU1KMWrzhAsMXBPkxkGNArwxCfvMgdbKmaPZCk2/M=";
 
+  # Canoe starts this Xwayland, with its directory leading the PATH Xwayland starts with; the
+  # programs Canoe launches keep the PATH Canoe was given.
+  env.CANOE_XWAYLAND_DIR = "${lib.getBin xwayland}/bin";
+
   nativeBuildInputs = [
     pkg-config
-    makeBinaryWrapper
     installShellFiles
   ];
 
@@ -100,10 +104,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
     installManPage canoe.1
   '';
 
-  # Xwayland is looked up on PATH; one installed on the system comes first.
   postFixup = ''
     patchelf --add-rpath ${lib.makeLibraryPath runtimeLibraries} $out/bin/canoe
-    wrapProgram $out/bin/canoe --suffix PATH : ${lib.makeBinPath [ xwayland ]}
   '';
 
   passthru.providedSessions = [ "canoe" ];
