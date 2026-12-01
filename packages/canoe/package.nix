@@ -56,11 +56,11 @@ rustPlatform.buildRustPackage (finalAttrs: {
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "canoe";
-    rev = "daa08890d79f54d80ec7430451ba7590442b71c6";
-    hash = "sha256-9oUYmwNOoYocx3dwr+g+jRa2aQtfoMcAcWt+rYBo4FY=";
+    rev = "aed4f0df19b0d7ffcc86c121aaa66f1f1571a927";
+    hash = "sha256-HjMIXpuxJ6zH77+0Pe+LZET6KxijSoW8Ke8A3HtxbNU=";
   };
 
-  cargoHash = "sha256-E9z0krSG/15ziMDd4v8PUYzkVMeFrGEFci2Hg8ldUqI=";
+  cargoHash = "sha256-IpjVDHbv1O+5b4E92iSDXaN9rhn7JWN5PBQu+dazhV0=";
 
   nativeBuildInputs = [
     pkg-config
