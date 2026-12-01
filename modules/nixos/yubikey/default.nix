@@ -1,4 +1,5 @@
-# YubiKey support: `ykman`, the PC/SC daemon, and a desktop notification when the key wants a touch.
+# YubiKey support: `ykman`, the PC/SC daemon, and (switched off for now) a desktop notification when
+# the key wants a touch.
 #
 # This stands in for nixpkgs' `programs.yubikey-manager` and `programs.yubikey-touch-detector`.
 # Those add udev rules that only match keys with the OTP interface enabled (systemd's own
@@ -27,7 +28,12 @@
 
   # `yubikey-touch-detector` sends a desktop notification when the YubiKey is waiting for a touch.
   # https://github.com/maximbaz/yubikey-touch-detector
+  #
+  # Off for now: sudo names its command in a notification of its own (packages/sudo-notify), and
+  # Lucent shows both at once, where GNOME queued the detector's behind sudo's. Touch notifications
+  # are to be thought through as a whole before this comes back.
   systemd.user.services.yubikey-touch-detector = {
+    enable = false;
     description = "Notify when the YubiKey is waiting for a touch";
     partOf = [ "graphical-session.target" ];
     after = [ "graphical-session.target" ];
