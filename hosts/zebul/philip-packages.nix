@@ -27,6 +27,11 @@
   # https://colmena.cli.rs/
   colmena,
 
+  # `cnc` moves files to the freedesktop Trash, and `conceal` lists, restores and empties it, as
+  # trash-cli does, without gvfs.
+  # https://github.com/TD-Sky/conceal
+  conceal,
+
   # `ghostty` is a terminal emulator from Mitchell Hashimoto.
   # https://ghostty.org/
   ghostty,
