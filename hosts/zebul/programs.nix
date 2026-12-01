@@ -29,5 +29,10 @@ in
 
   systemd.user.tmpfiles.users.philip.rules = [
     "L+ %h/.config/gdb/gdbinit - - - - ${dotfiles}/gdbinit"
+    # Ghostty's config takes in `linux` from beside it with `config-file = ?linux`, and finds the
+    # themes it names in `themes`.
+    "L+ %h/.config/ghostty/config - - - - ${dotfiles}/ghostty/config"
+    "L+ %h/.config/ghostty/linux - - - - ${dotfiles}/ghostty/linux"
+    "L+ %h/.config/ghostty/themes - - - - ${dotfiles}/ghostty/themes"
   ];
 }
