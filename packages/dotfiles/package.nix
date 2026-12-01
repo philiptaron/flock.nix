@@ -48,6 +48,7 @@ runCommand "dotfiles" { } ''
   cp ${./gdb/gdbinit} $out/gdbinit
   mkdir -p $out/ghostty
   cp ${./ghostty/config} $out/ghostty/config
+  cp -r ${./ghostty/themes} $out/ghostty/themes
   ${
     if stdenv.hostPlatform.isDarwin then
       "cp ${./ghostty/macos} $out/ghostty/macos"
