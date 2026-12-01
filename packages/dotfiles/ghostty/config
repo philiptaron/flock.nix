@@ -35,6 +35,9 @@ adjust-underline-thickness = -2
 window-width = 240
 window-height = 60
 
+# Keep Ghostty's own directory off PATH; `ghostty` is installed where everything else is.
+shell-integration-features = no-path
+
 # Shift+mouse does terminal selection, not sent to app. Ctrl+Shift+click for links.
 mouse-shift-capture = never
 link-url = true
