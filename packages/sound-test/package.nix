@@ -9,6 +9,7 @@
   gawk,
   jq,
   lib,
+  libnotify,
   makeDesktopItem,
   pipewire,
   runCommand,
@@ -25,6 +26,7 @@ let
       coreutils
       gawk
       jq
+      libnotify
       pipewire
       sox
     ];

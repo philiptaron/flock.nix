@@ -3,22 +3,43 @@
 # description matches the pattern given. Each passes if its loudest moment on the microphone is
 # well above the loudest moment of the background noise heard first.
 #
+# It prints what it heard, and since it may be started from the launcher, with nowhere to print,
+# says how it went in a notification too, whose header says whether it passed: a critical one when
+# it fails.
+#
 # $SOUNDS, the sound theme's directory, comes from package.nix.
 
 pattern=${1:-C920}
 # How far above the background a sound has to be heard, in dB.
 margin=10
 
+# What the notification says of each sound, a line apiece.
+results=""
+
+# notify VERDICT URGENCY SUMMARY [BODY]: says how it went on the desktop, with "Sound test VERDICT"
+# for the header.
+notify() {
+  notify-send --app-name "Sound test $1" --icon sound-test --urgency "$2" "$3" "${4-}" || true
+}
+
+# fail SUMMARY [BODY]: says it failed in a critical notification, and exits.
+fail() {
+  notify failed critical "$@"
+  exit 1
+}
+
 dump=$(pw-dump)
 source=$(jq -r --arg pattern "$pattern" '
   first(.[] | .info.props? // {} | select(."media.class" == "Audio/Source" and
     ((."node.description" // "") | test($pattern; "i")))) // empty
-  | "\(."node.name")\t\(."node.description")"' <<<"$dump")
+  | "\(."node.name")\t\(."node.description")\t\(."node.nick" // ."node.description")"' <<<"$dump")
 if [[ -z $source ]]; then
   echo "sound-test: no microphone matches \"$pattern\"" >&2
-  exit 2
+  fail "No microphone matches \"$pattern\"."
 fi
-IFS=$'\t' read -r source_name source_description <<<"$source"
+# The nick is the device's name without its profile's, such as "HD Pro Webcam C920" for "HD Pro
+# Webcam C920 Analog Stereo", short enough for the notification.
+IFS=$'\t' read -r source_name source_description source_nick <<<"$source"
 
 sink_name=$(jq -r '
   first(.[] | select(.type == "PipeWire:Interface:Metadata" and .props."metadata.name" == "default")
@@ -67,11 +88,14 @@ for channel in FL:front-left FR:front-right; do
     verdict="NOT HEARD"
     failed=1
   fi
-  printf '%-12s %7.1f dB  %+6.1f dB  %s\n' "$name" "$heard" "$(awk -v h="$heard" -v b="$background" 'BEGIN { print h - b }')" "$verdict"
+  above=$(awk -v h="$heard" -v b="$background" 'BEGIN { printf "%+.1f", h - b }')
+  printf '%-12s %7.1f dB  %6s dB  %s\n' "$name" "$heard" "$above" "$verdict"
+  results+="${results:+$'\n'}${name/-/ }: $verdict, $above dB"
 done
 
 if ((failed)); then
   echo "FAIL: not every sound was heard at least $margin dB above the background."
-  exit 1
+  fail "Listening on $source_nick" "$results"
 fi
-echo "PASS"
+echo PASS
+notify passed normal "Listening on $source_nick" "$results"
