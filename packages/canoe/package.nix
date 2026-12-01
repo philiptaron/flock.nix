@@ -56,11 +56,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
   #   PATH of the programs Canoe launches.
   # - A monitor turned off and on with its power button comes back in the mode it had: the LG
   #   looks unplugged while off, and came back at 60Hz.
+  # - Canoe turns the monitors off after display_off_after (300s) without input, and back on with
+  #   the next input, which goes nowhere itself. Idle inhibitors, logind's included, keep them on.
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "canoe";
-    rev = "7bd2ec8e24c5c4b9035fa7f1cc2c1223e5f08d0c";
-    hash = "sha256-0GsyrbbBIDLcBUhmSfWIE4QPjDoGWpvGxADeUr5qfnQ=";
+    rev = "f50f264edc20bc089cccdd11388fdd63f82d1a3a";
+    hash = "sha256-4h0RGjVuunNprmsha5JCOkJ8QC0/M71law9vhkhvaWU=";
   };
 
   cargoHash = "sha256-GVFU1KMWrzhAsMXBPkxkGNArwxCfvMgdbKmaPZCk2/M=";
