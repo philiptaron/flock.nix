@@ -32,8 +32,8 @@ let
   };
 in
 {
-  # wayshot takes screenshots; Canoe runs it on Print Screen (canoe.nix).
-  users.users.philip.packages = [ pkgs.wayshot ];
+  # wayshot takes screenshots; Canoe runs it from the store on Print Screen (canoe.nix), so it
+  # needn't be on PATH.
   systemd.user.tmpfiles.users.philip.rules = [
     "L+ %h/.config/wayshot/config.toml - - - - ${wayshotConfig}"
   ];
