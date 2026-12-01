@@ -30,8 +30,8 @@
   # popups, and stays above windows, where it can be seen.
   #
   # Print Screen takes screenshots with wayshot (wayshot.nix), on GNOME's keys: Print drags out a
-  # region, Shift+Print takes every screen, and Alt+Print a window, picked in fuzzel. Each is saved
-  # in ~/Pictures/Screenshots and copied, and its notification opens it when clicked.
+  # region, Shift+Print takes every screen, and Alt+Print a window, picked with a click. Each is
+  # saved in ~/Pictures/Screenshots and copied, and its notification opens it when clicked.
   #
   # GTK 4 programs, libadwaita's included, read ~/.config/gtk-4.0/gtk.css above their own styles.
   # gtk.css takes them toward Canoe's look a widget at a time, starting with tab bars, like

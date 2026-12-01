@@ -9,8 +9,10 @@ let
       file = true;
       clipboard = true;
 
-      # Pick windows (--choose-toplevel) in fuzzel rather than in a terminal.
-      chooser = "${lib.getExe pkgs.fuzzel} --dmenu --prompt 'Window: '";
+      # Pick windows (--choose-toplevel) with Canoe's picker, which shares screens too, rather
+      # than in a terminal: it dims the screen and highlights the window under the pointer, and a
+      # click picks it.
+      chooser = "${lib.getExe pkgs.canoe} --share-picker";
     };
 
     # Where GNOME saved them, under its name for them.
