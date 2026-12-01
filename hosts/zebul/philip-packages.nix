@@ -67,6 +67,10 @@
   # https://slack.com/
   slack,
 
+  # `sound-test` plays "front left" and "front right" and listens for them on the webcam
+  # (packages/sound-test).
+  sound-test,
+
   # `sops` edits structured files whose values are encrypted, here with `age` recipients.
   # https://getsops.io/
   sops,
