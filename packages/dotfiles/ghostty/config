@@ -66,3 +66,6 @@ keybind = super+shift+enter=toggle_split_zoom
 
 # We want to be able to Shift+Enter in Claude Code and have that work.
 keybind = shift+enter=text:\n
+
+# Ghostty's default ctrl+enter=toggle_fullscreen steals Claude Code's ctrl+enter; use super+enter instead.
+keybind = ctrl+enter=unbind
