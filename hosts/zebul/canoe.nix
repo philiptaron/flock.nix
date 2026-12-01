@@ -22,9 +22,12 @@
 
   # Canoe reads its configuration only from ~/.config/canoe/canoe.toml. It runs what its key
   # bindings start by their full paths, set here, rather than from PATH: the terminal
-  # (Super+Shift+Return), foot unless `terminal_cmd` says otherwise, is Ghostty, the launcher
-  # (Super+Space) fuzzel (fuzzel.nix), and the lock (Super+L) swaylock. Lucent's (lucent.nix) count of missed notifications, an iconlet,
-  # goes in the top-right corner, by the popups, and stays above windows, where it can be seen.
+  # (Super+Shift+Return), foot unless `terminal_cmd` says otherwise, is Ghostty, and the lock
+  # (Super+L) swaylock. The launcher (Super+Space) is Canoe's own: `canoe` in a command Canoe starts
+  # is the running Canoe, so it matches the session. It lists Log Out, Power Off and Reboot after
+  # the applications, and runs those whose entries want a terminal in Ghostty. Lucent's
+  # (lucent.nix) count of missed notifications, an iconlet, goes in the top-right corner, by the
+  # popups, and stays above windows, where it can be seen.
   #
   # Print Screen takes screenshots with wayshot (wayshot.nix), on GNOME's keys: Print drags out a
   # region, Shift+Print takes every screen, and Alt+Print a window, picked in fuzzel. Each is saved
@@ -37,7 +40,10 @@
     let
       canoeConfig = (pkgs.formats.toml { }).generate "canoe.toml" {
         terminal_cmd = lib.getExe pkgs.ghostty;
-        launcher_cmd = lib.getExe pkgs.fuzzel;
+        launcher_cmd = [
+          "canoe"
+          "--launcher"
+        ];
         lock_cmd = lib.getExe pkgs.swaylock;
         hotkeys = {
           "Print" = [
