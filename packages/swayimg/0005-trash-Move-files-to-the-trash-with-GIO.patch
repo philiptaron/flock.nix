@@ -1,0 +1,133 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Tue, 1 Dec 2026 08:14:49 -0800
+Subject: [PATCH] trash: Move files to the trash with GIO
+
+Trash::move() moves a file to the trash, as the freedesktop.org trash
+specification says, with GIO's g_file_trash(): to the home trash, or
+to the trash at the top of the file's mount if it's on another one. It
+returns GIO's message if the file can't be moved there, such as on a
+mount with no trash. It's built with the new 'trash' option, on when
+GIO is found, and it's there to be bound to a key.
+---
+ meson.build   |  8 ++++++++
+ meson.options |  8 ++++++++
+ src/trash.cpp | 22 ++++++++++++++++++++++
+ src/trash.hpp | 20 ++++++++++++++++++++
+ 4 files changed, 58 insertions(+)
+ create mode 100644 src/trash.cpp
+ create mode 100644 src/trash.hpp
+
+diff --git a/meson.build b/meson.build
+index 0c37474a0e141..9480d405227e4 100644
+--- a/meson.build
++++ b/meson.build
+@@ -44,6 +44,9 @@ threads = dependency('threads')
+ # Lua configuration and scripting
+ lua = dependency(get_option('liblua'), required: get_option('lua'))
+ 
++# moving files to the trash
++gio = dependency('gio-2.0', required: get_option('trash'))
++
+ # wayland support
+ wl_protocols = []
+ wlcln = dependency('wayland-client', required: get_option('wayland'))
+@@ -165,6 +168,7 @@ inotify = dependency('libinotify', required: false)
+ # configuration file
+ conf = configuration_data()
+ conf.set('HAVE_LUA', lua.found())
++conf.set('HAVE_TRASH', gio.found())
+ conf.set('HAVE_COMPOSITOR', wlcln.found() and get_option('compositor').allowed())
+ conf.set('HAVE_WAYLAND', wlcln.found())
+ conf.set('HAVE_DRM', drm.found())
+@@ -403,6 +407,9 @@ endif
+ if lua.found()
+     sources += 'src/luaengine.cpp'
+ endif
++if gio.found()
++    sources += 'src/trash.cpp'
++endif
+ 
+ dependencies = [
+     # runtime
+@@ -410,6 +417,7 @@ dependencies = [
+     epoll,
+     fontconfig,
+     freetype,
++    gio,
+     inotify,
+     lua,
+     threads,
+diff --git a/meson.options b/meson.options
+index 1d63612fa6584..ea6c88a9139df 100644
+--- a/meson.options
++++ b/meson.options
+@@ -130,6 +130,14 @@ option(
+     description: 'Enable Lua configuration (init.lua) and scripting (--execute)',
+ )
+ 
++# Moving files to the trash
++option(
++    'trash',
++    type: 'feature',
++    value: 'auto',
++    description: 'Enable moving files to the trash (with GIO)',
++)
++
+ # Libabry used for Lua
+ option(
+     'liblua',
+diff --git a/src/trash.cpp b/src/trash.cpp
+new file mode 100644
+index 0000000000000..c2b33162f0276
+--- /dev/null
++++ b/src/trash.cpp
+@@ -0,0 +1,22 @@
++// SPDX-License-Identifier: MIT
++// Moving files to the trash.
++// Copyright (C) 2026 Philip Taron <philip.taron@gmail.com>
++
++#include "trash.hpp"
++
++#include <gio/gio.h>
++
++std::optional<std::string> Trash::move(const std::filesystem::path& path)
++{
++    std::optional<std::string> message;
++
++    GFile* file = g_file_new_for_path(path.c_str());
++    GError* error = nullptr;
++    if (!g_file_trash(file, nullptr, &error)) {
++        message = error->message;
++        g_error_free(error);
++    }
++    g_object_unref(file);
++
++    return message;
++}
+diff --git a/src/trash.hpp b/src/trash.hpp
+new file mode 100644
+index 0000000000000..061e52f2f12d9
+--- /dev/null
++++ b/src/trash.hpp
+@@ -0,0 +1,20 @@
++// SPDX-License-Identifier: MIT
++// Moving files to the trash.
++// Copyright (C) 2026 Philip Taron <philip.taron@gmail.com>
++
++#pragma once
++
++#include <filesystem>
++#include <optional>
++#include <string>
++
++namespace Trash {
++
++/**
++ * Move a file to the trash, as the freedesktop.org trash specification says.
++ * @param path path to the file
++ * @return error message, or nothing if the file is in the trash
++ */
++std::optional<std::string> move(const std::filesystem::path& path);
++
++} // namespace Trash

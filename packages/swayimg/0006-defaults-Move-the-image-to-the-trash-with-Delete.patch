@@ -1,0 +1,91 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Tue, 1 Dec 2026 08:15:12 -0800
+Subject: [PATCH] defaults: Move the image to the trash with Delete
+
+flock.nix's own default, not for upstream. Delete in the viewer moves
+the image to the trash and exits, as an image opened from somewhere to
+be looked at once is done with. In the gallery it moves the image to
+the trash and takes it out of the image list, saying so in the status
+bar. If the image can't be moved, the status bar says why, and it
+stays. Built without the trash, Delete takes the image out of the list,
+as before.
+---
+ src/defaults.cpp | 44 ++++++++++++++++++++++++++++++++++++--------
+ 1 file changed, 36 insertions(+), 8 deletions(-)
+
+diff --git a/src/defaults.cpp b/src/defaults.cpp
+index 8041401bcc4ff..911e5befe21b6 100644
+--- a/src/defaults.cpp
++++ b/src/defaults.cpp
+@@ -5,12 +5,46 @@
+ #include "defaults.hpp"
+ 
+ #include "application.hpp"
++#include "buildconf.hpp"
+ #include "render.hpp"
+ 
++#ifdef HAVE_TRASH
++#include "trash.hpp"
++#endif // HAVE_TRASH
++
+ #include <cstdlib>
+ #include <cstring>
++#include <format>
+ 
+ namespace {
++/**
++ * Move an image to the trash, then exit or take it out of the image list, or
++ * say why it can't be moved.
++ * @param entry image to move
++ * @param exit true to exit once the image is in the trash
++ */
++void trash_image(const ImageEntryPtr& entry, const bool exit)
++{
++    if (!entry) {
++        return;
++    }
++#ifdef HAVE_TRASH
++    if (const std::optional<std::string> error = Trash::move(entry->path)) {
++        Text::self().set_status(*error);
++        return;
++    }
++    if (exit) {
++        Application::self().exit(0);
++        return;
++    }
++    Application::self().remove_images({ entry->path });
++    Text::self().set_status(std::format(
++        "Moved {} to the Trash", entry->path.filename().string()));
++#else
++    Application::self().remove_images({ entry->path });
++#endif // HAVE_TRASH
++}
++
+ /**
+  * Open next frame of the currently displayed image.
+  * @param mode viewer instance
+@@ -60,10 +94,7 @@ void Defaults::viewer::bind_inputs(Viewer* mode)
+         });
+     mode->bind_input(
+         InputKeyboard { .key = XKB_KEY_Delete, .mods = KEYMOD_NONE }, [mode] {
+-            const ImageEntryPtr entry = mode->get_current();
+-            if (entry) {
+-                Application::self().remove_images({ entry->path });
+-            }
++            trash_image(mode->get_current(), true);
+         });
+     mode->bind_input(InputKeyboard { .key = XKB_KEY_f, .mods = KEYMOD_NONE },
+                      [] {
+@@ -280,10 +311,7 @@ void Defaults::gallery::bind_inputs(Gallery* mode)
+         });
+     mode->bind_input(
+         InputKeyboard { .key = XKB_KEY_Delete, .mods = KEYMOD_NONE }, [mode] {
+-            const ImageEntryPtr entry = mode->get_current();
+-            if (entry) {
+-                Application::self().remove_images({ entry->path });
+-            }
++            trash_image(mode->get_current(), false);
+         });
+     mode->bind_input(InputKeyboard { .key = XKB_KEY_f, .mods = KEYMOD_NONE },
+                      [] {
