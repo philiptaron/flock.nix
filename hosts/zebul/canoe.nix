@@ -17,17 +17,17 @@
     environment.PATH = lib.mkForce null;
   };
 
-  # swaylock, which Canoe runs on Super+L, needs a PAM service to check the password with.
-  security.pam.services.swaylock = { };
-
   # Canoe reads its configuration only from ~/.config/canoe/canoe.toml. It runs what its key
   # bindings start by their full paths, set here, rather than from PATH: the terminal
-  # (Super+Shift+Return), foot unless `terminal_cmd` says otherwise, is Ghostty, and the lock
-  # (Super+L) swaylock. The launcher (Super+Space) is Canoe's own: `canoe` in a command Canoe starts
-  # is the running Canoe, so it matches the session. It lists Log Out, Power Off and Reboot after
-  # the applications, and runs those whose entries want a terminal in Ghostty. Lucent's
-  # (lucent.nix) count of missed notifications, an iconlet, goes in the top-right corner, by the
-  # popups, and stays above windows, where it can be seen.
+  # (Super+Shift+Return), foot unless `terminal_cmd` says otherwise, is Ghostty. The launcher
+  # (Super+Space) is Canoe's own: `canoe` in a command Canoe starts is the running Canoe, so it
+  # matches the session. It lists Log Out, Power Off and Reboot after the applications, and runs
+  # those whose entries want a terminal in Ghostty. Lucent's (lucent.nix) count of missed
+  # notifications, an iconlet, goes in the top-right corner, by the popups, and stays above
+  # windows, where it can be seen.
+  #
+  # Nothing locks the screen, as under GNOME. With `lock_cmd` empty, Super+L and
+  # `loginctl lock-session` do nothing, and sleep isn't held off to lock first.
   #
   # Print Screen takes screenshots with wayshot (wayshot.nix), on GNOME's keys: Print drags out a
   # region, Shift+Print takes every screen, and Alt+Print a window, picked with a click. Each is
@@ -44,7 +44,7 @@
           "canoe"
           "--launcher"
         ];
-        lock_cmd = lib.getExe pkgs.swaylock;
+        lock_cmd = [ ];
         hotkeys = {
           "Print" = [
             (lib.getExe pkgs.wayshot)
