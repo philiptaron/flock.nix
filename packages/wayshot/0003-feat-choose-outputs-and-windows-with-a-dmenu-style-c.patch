@@ -7,20 +7,22 @@ Subject: [PATCH] feat: choose outputs and windows with a dmenu-style command
 couldn't be bound to a key. --chooser, or `chooser` in [base], names a
 command that wayshot runs as dmenu is: it reads the choices on stdin,
 one per line, and prints the one chosen; printing nothing or failing
-cancels. Labels are made unique, so two windows with the same title
-can't be confused.
+cancels. The lines are the ones xdg-desktop-portal-wlr gives its
+choosers, `Monitor: <name> <description>` and `Window: <title>
+(<identifier>)`, so a chooser set up for screen sharing works here too.
+Lines are made unique, so two windows can't be confused.
 ---
  config.toml                   |  3 ++
- docs/wayshot.1.scd            | 10 ++++-
- docs/wayshot.5.scd            | 13 ++++++
- wayshot/src/cli.rs            |  6 +++
+ docs/wayshot.1.scd            | 12 ++++-
+ docs/wayshot.5.scd            | 15 ++++++
+ wayshot/src/cli.rs            |  8 +++
  wayshot/src/config.rs         |  2 +
- wayshot/src/screenshot.rs     | 80 ++++++++++++++++++++++++++++++-----
- wayshot/src/settings.rs       | 13 ++++--
- wayshot/src/tests/chooser.rs  | 43 +++++++++++++++++++
+ wayshot/src/screenshot.rs     | 96 ++++++++++++++++++++++++++++++-----
+ wayshot/src/settings.rs       | 13 +++--
+ wayshot/src/tests/chooser.rs  | 43 ++++++++++++++++
  wayshot/src/tests/mod.rs      |  1 +
- wayshot/src/tests/settings.rs | 29 ++++++++++++-
- 10 files changed, 183 insertions(+), 17 deletions(-)
+ wayshot/src/tests/settings.rs | 29 ++++++++++-
+ 10 files changed, 203 insertions(+), 19 deletions(-)
  create mode 100644 wayshot/src/tests/chooser.rs
 
 diff --git a/config.toml b/config.toml
@@ -38,10 +40,10 @@ index 0b2c8fc7b9d05..00e3afc6d5180 100644
  [file]
  # screenshots directory (not a file!)
 diff --git a/docs/wayshot.1.scd b/docs/wayshot.1.scd
-index 602fe708c8e04..bdc54bd7b6168 100644
+index 602fe708c8e04..88c29208252c3 100644
 --- a/docs/wayshot.1.scd
 +++ b/docs/wayshot.1.scd
-@@ -81,14 +81,20 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
+@@ -81,14 +81,22 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
  	Capture a specific output/display by name. Use *--list-outputs* to discover names.
  
  *--choose-output*
@@ -59,16 +61,18 @@ index 602fe708c8e04..bdc54bd7b6168 100644
 +*--chooser* <_COMMAND_>
 +	Choose for *--choose-output* and *--choose-toplevel* with _COMMAND_, run with *sh -c* as
 +	*dmenu*(1) is: it reads the choices on stdin, one per line, and prints the one chosen.
++	The lines are those xdg-desktop-portal-wlr gives its choosers, "Monitor: _name_ _description_"
++	and "Window: _title_ (_identifier_)", so a chooser set up for it works here too.
 +	Printing nothing, or exiting with a failure, cancels. Overrides *chooser* in the config file.
 +	Example: *wayshot --choose-toplevel --chooser "fuzzel --dmenu"*
  
  ## Capture options (how to capture)
  
 diff --git a/docs/wayshot.5.scd b/docs/wayshot.5.scd
-index a43baad87236d..f259df35e50a2 100644
+index a43baad87236d..339d29e09b63b 100644
 --- a/docs/wayshot.5.scd
 +++ b/docs/wayshot.5.scd
-@@ -109,6 +109,19 @@ This section documents the *[base]* table of the configuration file
+@@ -109,6 +109,21 @@ This section documents the *[base]* table of the configuration file
  
  	Default: _true_
  
@@ -76,7 +80,9 @@ index a43baad87236d..f259df35e50a2 100644
 +
 +	Command to choose with for *--choose-output* and *--choose-toplevel*, run with
 +	*sh -c* as *dmenu*(1) is: it reads the choices on stdin, one per line, and prints
-+	the one chosen. Printing nothing, or exiting with a failure, cancels.
++	the one chosen. The lines are those xdg-desktop-portal-wlr gives its choosers,
++	"Monitor: <name> <description>" and "Window: <title> (<identifier>)".
++	Printing nothing, or exiting with a failure, cancels.
 +	If not set, wayshot asks in the terminal.
 +
 +	Examples:
@@ -89,15 +95,17 @@ index a43baad87236d..f259df35e50a2 100644
  
  This section documents the *[file]* table of the configuration file
 diff --git a/wayshot/src/cli.rs b/wayshot/src/cli.rs
-index 5cd40a983d8dc..fe48e0efe85ea 100644
+index 5cd40a983d8dc..30ed3d8ce0e47 100644
 --- a/wayshot/src/cli.rs
 +++ b/wayshot/src/cli.rs
-@@ -146,6 +146,12 @@ pub struct Cli {
+@@ -146,6 +146,14 @@ pub struct Cli {
      #[arg(long, alias = "choose-window", conflicts_with_all = ["geometry", "geometry_string", "output", "choose_output", "toplevel"])]
      pub choose_toplevel: bool,
  
 +    /// Command to choose with for --choose-output and --choose-toplevel, run with `sh -c` as dmenu
-+    /// is: it reads the choices on stdin, one per line, and prints the one chosen.
++    /// is: it reads the choices on stdin, one per line, and prints the one chosen. The lines are
++    /// xdg-desktop-portal-wlr's, `Monitor: <name> <description>` and `Window: <title> (<identifier>)`,
++    /// so its choosers work too.
 +    /// Example: --chooser "fuzzel --dmenu"
 +    #[arg(long, value_name = "COMMAND", verbatim_doc_comment)]
 +    pub chooser: Option<String>,
@@ -126,7 +134,7 @@ index 488053bf45239..46ee294642572 100644
      }
  }
 diff --git a/wayshot/src/screenshot.rs b/wayshot/src/screenshot.rs
-index f216a462af741..43fd281e20cf1 100644
+index f216a462af741..16bdba1f224f2 100644
 --- a/wayshot/src/screenshot.rs
 +++ b/wayshot/src/screenshot.rs
 @@ -6,6 +6,8 @@ use crate::utils::get_region_area;
@@ -172,7 +180,7 @@ index f216a462af741..43fd281e20cf1 100644
          CaptureMode::All => Ok((conn.screenshot_all(cursor)?, ShotResult::All)),
      }
  }
-@@ -149,14 +156,15 @@ fn capture_toplevel_by_identifier(
+@@ -149,18 +156,29 @@ fn capture_toplevel_by_identifier(
  fn capture_toplevel_interactive(
      conn: &WayshotConnection,
      cursor: bool,
@@ -185,12 +193,27 @@ index f216a462af741..43fd281e20cf1 100644
      }
 -    let names: Vec<String> = active.iter().map(|t| t.id_and_title()).collect();
 -    let idx = fuzzy_select(&names)?;
-+    let names = unique_lines(active.iter().map(|t| t.id_and_title()));
-+    let idx = choose(&names, chooser)?;
++    let idx = match chooser {
++        // as xdg-desktop-portal-wlr offers windows to a dmenu chooser
++        Some(command) => run_chooser(
++            command,
++            &unique_lines(
++                active
++                    .iter()
++                    .map(|t| format!("Window: {} ({})", t.title, t.identifier)),
++            ),
++        )?,
++        None => fuzzy_select(&unique_lines(active.iter().map(|t| t.id_and_title())))?,
++    };
      Ok((
          conn.screenshot_toplevel(active[idx], cursor)?,
          ShotResult::Toplevel {
-@@ -186,10 +194,11 @@ fn capture_output_by_name(
+-            identifier: names[idx].clone(),
++            identifier: active[idx].id_and_title(),
+         },
+     ))
+ }
+@@ -186,18 +204,72 @@ fn capture_output_by_name(
  fn capture_output_interactive(
      conn: &WayshotConnection,
      cursor: bool,
@@ -199,12 +222,24 @@ index f216a462af741..43fd281e20cf1 100644
      let outputs = conn.get_all_outputs();
 -    let names: Vec<&str> = outputs.iter().map(|o| o.name.as_str()).collect();
 -    let idx = fuzzy_select(&names)?;
-+    let names = unique_lines(outputs.iter().map(|o| o.name.clone()));
-+    let idx = choose(&names, chooser)?;
++    let idx = match chooser {
++        // as xdg-desktop-portal-wlr offers outputs to a dmenu chooser
++        Some(command) => run_chooser(
++            command,
++            &unique_lines(
++                outputs
++                    .iter()
++                    .map(|o| format!("Monitor: {} {}", o.name, o.description)),
++            ),
++        )?,
++        None => fuzzy_select(&unique_lines(outputs.iter().map(|o| o.name.clone())))?,
++    };
      Ok((
          conn.screenshot_single_output(&outputs[idx], cursor)?,
          ShotResult::Output {
-@@ -198,6 +207,57 @@ fn capture_output_interactive(
+-            name: names[idx].to_string(),
++            name: outputs[idx].name.clone(),
+         },
      ))
  }
  
@@ -223,14 +258,6 @@ index f216a462af741..43fd281e20cf1 100644
 +        lines.push(line);
 +    }
 +    lines
-+}
-+
-+/// Asks which of `items` to capture: with `chooser`, if given, or else in the terminal.
-+fn choose(items: &[String], chooser: Option<&str>) -> Result<usize> {
-+    match chooser {
-+        Some(command) => run_chooser(command, items),
-+        None => fuzzy_select(items),
-+    }
 +}
 +
 +/// Runs `command` with `sh -c`, as dmenu is run: it reads `items` on stdin, one per line, and

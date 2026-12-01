@@ -3,7 +3,8 @@
 #
 # - Clicking the notification opens the screenshot, not its folder.
 # - Esc while choosing what to capture cancels without a "Screenshot Failed" notification.
-# - --choose-toplevel and --choose-output can choose with a dmenu-style command, such as fuzzel.
+# - --choose-toplevel and --choose-output can choose with a dmenu-style command, such as Canoe's
+#   picker, given the lines xdg-desktop-portal-wlr gives its choosers.
 # - The notification's process doesn't keep the caller's output open while it waits.
 #
 # Once nixpkgs has this version, the assert fails: drop `version`, `src` and `cargoHash`, and keep
