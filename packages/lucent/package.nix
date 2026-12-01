@@ -2,7 +2,8 @@
 # it for each notification, and it exits once the last one closes, so it costs nothing at idle.
 #
 # This builds philiptaron/Lucent, a fork carrying our commits on CPT-Dawn/Lucent's main (Missed
-# Notifications, counted by a Canoe iconlet), as overlays/default.nix describes.
+# Notifications, counted by a Canoe iconlet, and the sounds notifications ask for, played through
+# PipeWire), as overlays/default.nix describes.
 {
   lib,
   rustPlatform,
@@ -11,6 +12,7 @@
   cairo,
   dbus,
   pango,
+  pipewire,
 }:
 
 rustPlatform.buildRustPackage (finalAttrs: {
@@ -20,18 +22,23 @@ rustPlatform.buildRustPackage (finalAttrs: {
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "Lucent";
-    rev = "ab4ba8f93f8885bd82946ca044956d2dada5983b";
-    hash = "sha256-KkUp0DuJk35+9Pd5WwNcZu9FTuRpzVJwjphC5gm/79w=";
+    rev = "8314f8e5abca7c9bdf810a55222e15b782b58314";
+    hash = "sha256-wwYGZ/CdWIASul0hh537lhlqpoGBc8xx2ukQ/Fm2XpU=";
   };
 
-  cargoHash = "sha256-TBxTb+OSjjUDvs0+ZIKkKy07K6q9Tr7ylQJFoTCYC3M=";
+  cargoHash = "sha256-Q6t5FyUht2Po2yu7B3mgEVV1IztIQu72b0pjqh6ExSw=";
 
-  nativeBuildInputs = [ pkg-config ];
+  # The pipewire crate makes its bindings with bindgen, which needs libclang.
+  nativeBuildInputs = [
+    pkg-config
+    rustPlatform.bindgenHook
+  ];
 
   buildInputs = [
     cairo
     dbus
     pango
+    pipewire
   ];
 
   # The D-Bus tests run the daemon on a private dbus-daemon. Its --session configuration is looked
