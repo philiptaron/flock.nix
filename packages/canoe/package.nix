@@ -54,11 +54,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
   #   sync (linux-drm-syncobj-v1) or the buffer's implicit fences; Chromium flickered on NVIDIA.
   # - The build can name the Xwayland Canoe starts (CANOE_XWAYLAND_DIR), so Xwayland stays off the
   #   PATH of the programs Canoe launches.
+  # - A monitor turned off and on with its power button comes back in the mode it had: the LG
+  #   looks unplugged while off, and came back at 60Hz.
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "canoe";
-    rev = "2d922216b6f6e9e7e194c4b0c11299c4948cc65f";
-    hash = "sha256-szIWBTgubyhX90wfnd9C3EM76MqCEXypdPKE1gWgNMU=";
+    rev = "7bd2ec8e24c5c4b9035fa7f1cc2c1223e5f08d0c";
+    hash = "sha256-0GsyrbbBIDLcBUhmSfWIE4QPjDoGWpvGxADeUr5qfnQ=";
   };
 
   cargoHash = "sha256-GVFU1KMWrzhAsMXBPkxkGNArwxCfvMgdbKmaPZCk2/M=";
