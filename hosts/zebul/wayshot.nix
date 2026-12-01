@@ -22,11 +22,12 @@ let
       encoding = "png";
     };
 
-    # Lucent (lucent.nix) keeps a notification for its own timeout, not wayshot's 5 seconds.
-    # Clicking it opens the screenshot with xdg-open.
+    # Lucent (lucent.nix) keeps a notification for its own timeout, not wayshot's 5 seconds, and
+    # plays the sound theme's shutter, as GNOME did. Clicking it opens the screenshot with xdg-open.
     notification = {
       app_name = "Screenshot";
       timeout_ms = 0;
+      sound_name = "screen-capture";
     };
   };
 in
