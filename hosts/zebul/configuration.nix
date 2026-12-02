@@ -28,6 +28,7 @@
     ../../modules/nixos/yubikey
 
     # Zebul-specific modules
+    ./azure.nix
     ./boot.nix
     ./canoe.nix
     ./deployment.nix
