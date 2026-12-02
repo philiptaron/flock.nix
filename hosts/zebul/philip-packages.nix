@@ -11,6 +11,10 @@
   # https://aws.amazon.com/cli/
   awscli2,
 
+  # `azure-cli` is the command line interface for Microsoft Azure.
+  # https://learn.microsoft.com/en-us/cli/azure/
+  azure-cli,
+
   # `cf` is the command line interface for the whole Cloudflare API.
   # https://developers.cloudflare.com/cf
   cf,
