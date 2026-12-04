@@ -36,6 +36,10 @@
   # https://github.com/TD-Sky/conceal
   conceal,
 
+  # `flock-update` updates this flake's lockfile, says what that changes on each host, and switches
+  # them all to it (packages/flock-update).
+  flock-update,
+
   # `ghostty` is a terminal emulator from Mitchell Hashimoto.
   # https://ghostty.org/
   ghostty,
