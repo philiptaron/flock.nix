@@ -25,6 +25,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"math"
 	"os"
@@ -38,7 +39,45 @@ import (
 	"time"
 )
 
+const usage = `Usage: flock-update
+
+Update flock.nix's flake.lock and commit it, say what that changes on each
+colmena node, and switch every node to its new system.
+
+It works in the checkout of philiptaron/flock.nix that h go gives, from
+wherever it's run, and:
+
+  - updates flake.lock with nix flake update --commit-lock-file, and links
+    GitHub's comparison for each input that moved
+  - builds every node's system, with rom showing the builds
+  - diffs each node's running system against its new one with nvd, and lists
+    the nixpkgs pull requests for the packages whose versions changed
+  - amends the lockfile's commit with that and a table of closure sizes; with
+    nothing new to lock, it amends the last lockfile commit instead, if that
+    doesn't say yet what it changes and isn't pushed
+  - switches the nodes with a targetHost with colmena apply, and this machine,
+    if it's a node that allows local deployment, with colmena apply-local --sudo
+
+Options:
+  -h, --help   show this help
+`
+
 func main() {
+	// Asked for, the help goes to stdout; given with a mistake, to stderr.
+	var help bool
+	flag.BoolVar(&help, "h", false, "")
+	flag.BoolVar(&help, "help", false, "")
+	flag.Usage = func() { fmt.Fprint(flag.CommandLine.Output(), usage) }
+	flag.Parse()
+	if help {
+		fmt.Print(usage)
+		return
+	}
+	if flag.NArg() > 0 {
+		fmt.Fprintf(os.Stderr, "flock-update: takes no arguments, but was given %q\n\n", flag.Args())
+		flag.Usage()
+		os.Exit(2)
+	}
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "flock-update:", err)
 		os.Exit(1)
