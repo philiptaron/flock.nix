@@ -1,0 +1,80 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Tue, 8 Dec 2026 14:52:23 -0800
+Subject: [PATCH] monitors/v4l2, libcamera: don't block the dispatcher on node
+ activation
+
+The create-node hooks held the event dispatcher until the camera node
+finished activating. Activation waits for the camera's formats to be
+enumerated, which takes ~1.7 s for a Logitech C920, and all other
+events (e.g. device-added and select-profile for an ALSA card) queue
+behind it.
+
+- mark the node id pending and advance the hook right away, as
+  monitors/alsa.lua does for ALSA nodes
+- store the node, or nil on failure, when activation completes
+- log activation failures as warnings, since the hook has already
+  returned
+
+Assisted-by: Claude:claude-opus-5-5
+---
+ src/scripts/monitors/libcamera/create-node.lua | 10 +++++++---
+ src/scripts/monitors/v4l2/create-node.lua      | 10 +++++++---
+ 2 files changed, 14 insertions(+), 6 deletions(-)
+
+diff --git a/src/scripts/monitors/libcamera/create-node.lua b/src/scripts/monitors/libcamera/create-node.lua
+index ffa16892e2168b..8e8a2422a266a2 100644
+--- a/src/scripts/monitors/libcamera/create-node.lua
++++ b/src/scripts/monitors/libcamera/create-node.lua
+@@ -46,16 +46,20 @@ AsyncEventHook {
+           return
+         end
+ 
++        -- don't hold up the event dispatcher while the node is activated;
++        -- enumerating the camera's formats may take seconds
++        parent:set_managed_pending (id)
+         node:activate (Features.ALL, function (n, e)
+           if e ~= nil then
+-            transition:return_error ("Failed to activate libcamera node " ..
+-                tostring (properties ["node.name"]) .. ": " .. e)
++            log:warning ("Failed to activate libcamera node " ..
++                tostring (properties ["node.name"]) .. ": " .. tostring (e))
++            parent:store_managed_object (id, nil)
+             return
+           end
+ 
+           parent:store_managed_object (id, node)
+-          transition:advance ()
+         end)
++        transition:advance ()
+       end
+     },
+   }
+diff --git a/src/scripts/monitors/v4l2/create-node.lua b/src/scripts/monitors/v4l2/create-node.lua
+index 1d4d9a0b53a3ca..5728c7a522d320 100644
+--- a/src/scripts/monitors/v4l2/create-node.lua
++++ b/src/scripts/monitors/v4l2/create-node.lua
+@@ -47,16 +47,20 @@ AsyncEventHook {
+           return
+         end
+ 
++        -- don't hold up the event dispatcher while the node is activated;
++        -- the daemon may take seconds to enumerate the camera's formats
++        parent:set_managed_pending (id)
+         node:activate (Features.ALL, function (n, e)
+           if e ~= nil then
+-            transition:return_error ("Failed to activate V4L2 node " ..
+-                tostring (properties ["node.name"]) .. ": " .. e)
++            log:warning ("Failed to activate V4L2 node " ..
++                tostring (properties ["node.name"]) .. ": " .. tostring (e))
++            parent:store_managed_object (id, nil)
+             return
+           end
+ 
+           parent:store_managed_object (id, node)
+-          transition:advance ()
+         end)
++        transition:advance ()
+       end
+     },
+   }
