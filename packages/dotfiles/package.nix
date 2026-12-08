@@ -1,8 +1,6 @@
 # Dotfiles collection - processed config files for various programs.
 {
   h,
-  inputs,
-  lib,
   replaceVars,
   runCommand,
   stdenv,
@@ -13,28 +11,9 @@ let
   bashrc = replaceVars ./bash/bashrc {
     h = h.unwrapped;
   };
-
-  # Vim plugins from flake inputs.
-  vimPlugins = {
-    vim-autoformat = inputs.vim-autoformat;
-    vim-nix = inputs.vim-nix;
-    vim-better-whitespace = inputs.vim-better-whitespace;
-    vim-abolish = inputs.vim-abolish;
-    vim-dispatch = inputs.vim-dispatch;
-    vim-endwise = inputs.vim-endwise;
-    vim-repeat = inputs.vim-repeat;
-    vim-surround = inputs.vim-surround;
-    vim-unimpaired = inputs.vim-unimpaired;
-    vim-airline = inputs.vim-airline;
-  };
-
-  # Generate shell commands to copy each plugin.
-  copyPlugins = builtins.concatStringsSep "\n" (
-    lib.mapAttrsToList (name: src: "cp -r ${src} $out/vim/pack/plugins/start/${name}") vimPlugins
-  );
 in
 runCommand "dotfiles" { } ''
-  mkdir -p $out $out/vim/colors $out/vim/pack/plugins/start
+  mkdir -p $out
 
   # Processed files
   cp ${bashrc} $out/bashrc
@@ -54,11 +33,7 @@ runCommand "dotfiles" { } ''
   cp ${./readline/inputrc} $out/inputrc
   cp ${./ssh/personal_id_ed25519.pub} $out/ssh-public-key
   cp ${./tmux/tmux.conf} $out/tmux.conf
-  cp ${./vim/vimrc} $out/vim/vimrc
-  cp ${./vim/colors/selenized_bw.vim} $out/vim/colors/selenized_bw.vim
   cp ${./wget/wgetrc} $out/wgetrc
   cp ${./Library/LaunchAgents/add-ssh-keys.plist} $out/add-ssh-keys.plist
 
-  # Vim plugins
-  ${copyPlugins}
 ''

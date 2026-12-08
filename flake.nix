@@ -17,37 +17,6 @@
   inputs.colmena.inputs.stable.follows = "nixpkgs";
   inputs.colmena.inputs.systems.follows = "systems";
 
-  # Vim plugins (flake = false means they're just source trees)
-  inputs.vim-autoformat.url = "github:Chiel92/vim-autoformat";
-  inputs.vim-autoformat.flake = false;
-
-  inputs.vim-nix.url = "github:LnL7/vim-nix";
-  inputs.vim-nix.flake = false;
-
-  inputs.vim-better-whitespace.url = "github:ntpeters/vim-better-whitespace";
-  inputs.vim-better-whitespace.flake = false;
-
-  inputs.vim-abolish.url = "github:tpope/vim-abolish";
-  inputs.vim-abolish.flake = false;
-
-  inputs.vim-dispatch.url = "github:tpope/vim-dispatch";
-  inputs.vim-dispatch.flake = false;
-
-  inputs.vim-endwise.url = "github:tpope/vim-endwise";
-  inputs.vim-endwise.flake = false;
-
-  inputs.vim-repeat.url = "github:tpope/vim-repeat";
-  inputs.vim-repeat.flake = false;
-
-  inputs.vim-surround.url = "github:tpope/vim-surround";
-  inputs.vim-surround.flake = false;
-
-  inputs.vim-unimpaired.url = "github:tpope/vim-unimpaired";
-  inputs.vim-unimpaired.flake = false;
-
-  inputs.vim-airline.url = "github:vim-airline/vim-airline";
-  inputs.vim-airline.flake = false;
-
   outputs =
     inputs:
     let

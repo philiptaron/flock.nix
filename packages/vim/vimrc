@@ -1,11 +1,17 @@
 "
-" Philip Taron's .vimrc
+" Philip Taron's vimrc, built into Vim as its system vimrc (packages/vim)
 "
 " Inspirations:
 "   https://github.com/jessfraz/.vim/blob/master/vimrc
 "
 
+" Vim leaves 'compatible' on when the only vimrc it finds is the system's.
+set nocompatible
+" Without a user vimrc, Vim would load defaults.vim after this one, over what it sets.
+let g:skip_defaults_vim = 1
+
 filetype plugin indent on
+packadd! automkdir              " Make a file's missing directories when it's written
 packadd! editorconfig           " Respect the .editorconfig file in repositories
 
 let c_no_curly_error = 1
