@@ -36,6 +36,7 @@
     ./h.nix
     ./hardware.nix
     ./kernel/default.nix
+    ./keyring.nix
     ./lucent.nix
     ./network.nix
     ./nix.nix
