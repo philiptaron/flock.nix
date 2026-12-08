@@ -1,0 +1,8 @@
+# Keep the Logitech C920 webcam (046d:082d) out of USB autosuspend.
+#
+# uvcvideo turns autosuspend on for the whole device when it binds, so this turns it back off on
+# each of the webcam's interfaces' bind events, which come after the driver's probe. A rule on the
+# device's own add event would come too early: udev handles it before its interfaces' events, one
+# of which loads uvcvideo.
+ACTION=="bind", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", ENV{PRODUCT}=="46d/82d/*", \
+  RUN+="@shell@ -c 'echo on > /sys%p/../power/control'"
