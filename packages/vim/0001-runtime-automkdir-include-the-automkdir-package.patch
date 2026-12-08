@@ -1,0 +1,132 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Tue, 8 Dec 2026 11:48:42 -0800
+Subject: [PATCH] runtime(automkdir): include the automkdir package
+
+Writing a file whose directory doesn't exist yet fails with E212, so a
+new file in a new directory tree needs a :call mkdir() first.  Plugins
+such as auto_mkdir and auto_mkdir2 have long filled the gap.
+
+Add a small optional package that does it: on BufWritePre it creates
+the file's missing directories, after asking, unless the write was
+given a "!" or g:automkdir_confirm is false.  File names that are URLs,
+such as netrw's scp://, are left alone.  Load it with
+`packadd! automkdir`.
+---
+ Filelist                                      |  1 +
+ runtime/doc/tags                              |  2 ++
+ runtime/doc/usr_05.txt                        | 22 +++++++++++-
+ .../dist/opt/automkdir/plugin/automkdir.vim   | 35 +++++++++++++++++++
+ 4 files changed, 59 insertions(+), 1 deletion(-)
+ create mode 100644 runtime/pack/dist/opt/automkdir/plugin/automkdir.vim
+
+diff --git a/Filelist b/Filelist
+index a00b68ebfb9e8..949648b45efb4 100644
+--- a/Filelist
++++ b/Filelist
+@@ -846,6 +846,7 @@ RT_ALL =	\
+ 		runtime/tutor/tutor.vim \
+ 		runtime/tutor/tutor2 \
+ 		runtime/vimrc_example.vim \
++		runtime/pack/dist/opt/automkdir/plugin/automkdir.vim \
+ 		runtime/pack/dist/opt/cfilter/plugin/cfilter.vim \
+ 		runtime/pack/dist/opt/comment/plugin/comment.vim \
+ 		runtime/pack/dist/opt/comment/doc/comment.txt \
+diff --git a/runtime/doc/tags b/runtime/doc/tags
+index 8a83373e63608..1df04fc70a8e2 100644
+--- a/runtime/doc/tags
++++ b/runtime/doc/tags
+@@ -6350,6 +6350,7 @@ autocommands	autocmd.txt	/*autocommands*
+ autoformat	change.txt	/*autoformat*
+ autoload	userfunc.txt	/*autoload*
+ autoload-functions	userfunc.txt	/*autoload-functions*
++automkdir-install	usr_05.txt	/*automkdir-install*
+ avoid-hit-enter	version5.txt	/*avoid-hit-enter*
+ aw	motion.txt	/*aw*
+ a{	motion.txt	/*a{*
+@@ -9723,6 +9724,7 @@ out_name	channel.txt	/*out_name*
+ out_timeout	channel.txt	/*out_timeout*
+ p	change.txt	/*p*
+ pack-add	repeat.txt	/*pack-add*
++package-automkdir	usr_05.txt	/*package-automkdir*
+ package-cfilter	quickfix.txt	/*package-cfilter*
+ package-comment	usr_05.txt	/*package-comment*
+ package-create	repeat.txt	/*package-create*
+diff --git a/runtime/doc/usr_05.txt b/runtime/doc/usr_05.txt
+index 01b4cdecb9d52..82dc52b5e355d 100644
+--- a/runtime/doc/usr_05.txt
++++ b/runtime/doc/usr_05.txt
+@@ -1,4 +1,4 @@
+-*usr_05.txt*	For Vim version 9.2.  Last change: 2026 Aug 30
++*usr_05.txt*	For Vim version 9.2.  Last change: 2026 Dec 08
+ 
+ 
+ 		     VIM USER MANUAL	by Bram Moolenaar
+@@ -535,6 +535,26 @@ your terminal.
+ Once the package is loaded, read about it at: >
+ 	:h osc52.txt
+ 
++------------------------------------------------------------------------------
++Adding the automkdir package	*automkdir-install* *package-automkdir*
++------------------------------------------------------------------------------
++
++To start using this plugin, add one line to your vimrc file: >
++	packadd! automkdir
++<
++This package creates the directory of a file, and any directories above it,
++when the file is written and the directory doesn't exist yet.  Thus you can
++edit a new file in a new directory tree and create it all with |:w|.  File
++names that are URLs, such as "scp://host/file", are left alone.
++
++Before creating a directory the plugin asks for confirmation, unless the write
++command was given a "!", as with |:w!|.  To create directories without asking,
++use: >
++	:let g:automkdir_confirm = v:false
++
++To disable the effect of the plugin after it has been loaded: >
++	au! automkdir
++
+ More information about packages can be found here: |packages|.
+ 
+ ==============================================================================
+diff --git a/runtime/pack/dist/opt/automkdir/plugin/automkdir.vim b/runtime/pack/dist/opt/automkdir/plugin/automkdir.vim
+new file mode 100644
+index 0000000000000..3590c8fbe1f05
+--- /dev/null
++++ b/runtime/pack/dist/opt/automkdir/plugin/automkdir.vim
+@@ -0,0 +1,35 @@
++vim9script
++
++# Create a file's missing directories when it's written
++# Last Change: 2026 Dec 08
++
++if exists('g:loaded_automkdir')
++  finish
++endif
++g:loaded_automkdir = 1
++
++def MakeDirectory(file: string, bang: bool)
++  # A URL, such as netrw's scp://, names a file somewhere else.
++  if file =~ '^\a[[:alnum:]+.-]*://'
++    return
++  endif
++  var dir = fnamemodify(file, ':p:h')
++  # When the name is taken by something that isn't a directory, the write fails as it would.
++  if getftype(dir) != ''
++    return
++  endif
++  if !bang && get(g:, 'automkdir_confirm', true)
++    var answer = confirm($'Create directory "{dir}"?', "&Yes\n&No", 2)
++    # Clear the question, so the write's message doesn't ask to press ENTER.
++    redraw
++    if answer != 1
++      return
++    endif
++  endif
++  mkdir(dir, 'p')
++enddef
++
++augroup automkdir
++  au!
++  au BufWritePre * MakeDirectory(expand('<amatch>'), v:cmdbang)
++augroup END
