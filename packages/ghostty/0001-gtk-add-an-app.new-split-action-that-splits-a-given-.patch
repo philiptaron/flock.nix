@@ -1,0 +1,166 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Tue, 8 Dec 2026 15:02:55 -0800
+Subject: [PATCH] gtk: add an app.new-split action that splits a given surface
+
+app.new-tab opens a tab beside the surface with a given ID, with a
+command and the other overrides +new-window takes, but nothing does the
+same for a split: the window's split-right and the others split whichever
+surface is active and run the configured command. A program in a
+surface, which knows its own ID from GHOSTTY_SURFACE_ID, could not ask
+for a split of itself running something else.
+
+app.new-split takes (tsas): the surface ID, or 0 for the focused
+surface; the direction, left, right, up or down; and the same arguments
+as app.new-tab. SplitTree.newSplit now splits at the parent it is given
+when the parent is in its tree, rather than always at the active
+surface; its callers pass the active surface or none, so they split
+where they did before.
+---
+ src/apprt/gtk/class/application.zig | 81 +++++++++++++++++++++++++++++
+ src/apprt/gtk/class/split_tree.zig  | 19 +++++--
+ 2 files changed, 95 insertions(+), 5 deletions(-)
+
+diff --git a/src/apprt/gtk/class/application.zig b/src/apprt/gtk/class/application.zig
+index 08d5d7c3033580..1cf2722a85e4ba 100644
+--- a/src/apprt/gtk/class/application.zig
++++ b/src/apprt/gtk/class/application.zig
+@@ -1451,6 +1451,9 @@ pub const Application = extern struct {
+         const tas_variant_type = glib.VariantType.new("(tas)");
+         defer tas_variant_type.free();
+ 
++        const tsas_variant_type = glib.VariantType.new("(tsas)");
++        defer tsas_variant_type.free();
++
+         const s_variant_type = glib.ext.VariantType.newFor([:0]const u8);
+         defer s_variant_type.free();
+ 
+@@ -1458,6 +1461,7 @@ pub const Application = extern struct {
+             .init("new-window", actionNewWindow, null),
+             .init("new-window-command", actionNewWindow, as_variant_type),
+             .init("new-tab", actionNewTab, tas_variant_type),
++            .init("new-split", actionNewSplit, tsas_variant_type),
+             .init("open-config", actionOpenConfig, s_variant_type),
+             .init("present-surface", actionPresentSurface, t_variant_type),
+             .init("quit", actionQuit, null),
+@@ -1929,6 +1933,83 @@ pub const Application = extern struct {
+         }
+     }
+ 
++    /// Handle `app.new-split` GTK action: split the surface with the given
++    /// ID, or the focused surface if the ID is 0, in the given direction
++    /// (left, right, up or down), with the same overrides as `app.new-tab`.
++    pub fn actionNewSplit(
++        _: *gio.SimpleAction,
++        parameter_: ?*glib.Variant,
++        self: *Self,
++    ) callconv(.c) void {
++        log.debug("received new split action", .{});
++
++        const core_app = self.core();
++
++        var arena: std.heap.ArenaAllocator = .init(core_app.alloc);
++        defer arena.deinit();
++
++        const alloc = arena.allocator();
++
++        const parameter = parameter_ orelse {
++            log.warn("app.new-split did not receive a parameter", .{});
++            return;
++        };
++
++        const tsas_variant_type = glib.VariantType.new("(tsas)");
++        defer tsas_variant_type.free();
++
++        if (glib.Variant.isOfType(parameter, tsas_variant_type) == 0) {
++            log.warn("parameter is of type '{s}', not '{s}'", .{
++                parameter.getTypeString(),
++                tsas_variant_type.peekString()[0..tsas_variant_type.getStringLength()],
++            });
++            return;
++        }
++
++        var surface_id: u64 = 0;
++        var direction_: ?[*:0]const u8 = null;
++        var arguments_it_: ?*glib.VariantIter = null;
++        defer if (arguments_it_) |arguments_it| arguments_it.free();
++
++        parameter.get("(t&sas)", &surface_id, &direction_, &arguments_it_);
++
++        // Need to be defensive here since actions can be triggered externally.
++        const direction_name = std.mem.span(direction_ orelse return);
++        const direction = std.meta.stringToEnum(
++            Surface.Tree.Split.Direction,
++            direction_name,
++        ) orelse {
++            log.warn("new-split: invalid split direction: {s}", .{direction_name});
++            return;
++        };
++
++        const arguments_it = arguments_it_ orelse return;
++        const overrides = Overrides.parse(alloc, arguments_it) catch return;
++
++        const core_surface = core: {
++            if (surface_id != 0) {
++                break :core core_app.findSurfaceByID(surface_id) orelse {
++                    log.warn("new-split: unable to find surface 0x{x:0>16}", .{surface_id});
++                    return;
++                };
++            }
++            break :core core_app.focusedSurface() orelse {
++                log.warn("new-split: unable to find surface", .{});
++                return;
++            };
++        };
++
++        const surface = core_surface.rt_surface.surface;
++        const tree = ext.getAncestor(SplitTree, surface.as(gtk.Widget)) orelse {
++            log.warn("new-split: surface is not in a split tree", .{});
++            return;
++        };
++
++        tree.newSplit(direction, surface, overrides) catch |err| {
++            log.warn("new-split: unable to create split: {}", .{err});
++        };
++    }
++
+     pub fn actionOpenConfig(
+         _: *gio.SimpleAction,
+         parameter_: ?*glib.Variant,
+diff --git a/src/apprt/gtk/class/split_tree.zig b/src/apprt/gtk/class/split_tree.zig
+index c2574d0d689246..7c6a8bac004a9e 100644
+--- a/src/apprt/gtk/class/split_tree.zig
++++ b/src/apprt/gtk/class/split_tree.zig
+@@ -200,8 +200,9 @@ pub const SplitTree = extern struct {
+         _ = ext.actions.addAsGroup(Self, self, "split-tree", &actions);
+     }
+ 
+-    /// Create a new split in the given direction from the currently
+-    /// active surface.
++    /// Create a new split in the given direction from the parent, if the
++    /// parent is in this split tree, or else from the currently active
++    /// surface.
+     ///
+     /// If the tree is empty this will create a new tree with a new surface
+     /// and ignore the direction.
+@@ -254,9 +255,17 @@ pub const SplitTree = extern struct {
+             return;
+         };
+ 
+-        // The handle we create the split relative to. Today this is the active
+-        // surface but this might be the handle of the given parent if we want.
+-        const handle = self.getActiveSurfaceHandle() orelse .root;
++        // The handle we create the split relative to: the given parent's, if
++        // it is in this tree, or else the active surface's.
++        const handle = handle: {
++            if (parent_) |parent| {
++                var it = old_tree.iterator();
++                while (it.next()) |entry| {
++                    if (entry.view == parent) break :handle entry.handle;
++                }
++            }
++            break :handle self.getActiveSurfaceHandle() orelse .root;
++        };
+ 
+         // Create our split!
+         var new_tree = try old_tree.split(
