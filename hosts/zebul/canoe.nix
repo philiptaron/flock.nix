@@ -1,10 +1,15 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   # The desktop is Canoe (packages/canoe), a stacking Wayland compositor. It keeps the mode the
   # console left on the monitor, so its first frame is a page flip. Its session runs it as the user
-  # service canoe.service, which brings up graphical-session.target: xdg-desktop-portal and
-  # yubikey-touch-detector run with that.
+  # service canoe.service, which brings up graphical-session.target: xdg-desktop-portal, PipeWire
+  # and yubikey-touch-detector run with that.
   services.displayManager.sessionPackages = [ pkgs.canoe ];
   systemd.packages = [ pkgs.canoe ];
 
@@ -15,6 +20,14 @@
   systemd.user.services.canoe = {
     restartIfChanged = false;
     environment.PATH = lib.mkForce null;
+  };
+
+  # PipeWire, and so WirePlumber, starts with the session too, not when something first connects to
+  # its socket. Desktops whose shell has a volume control start it that way at login; Canoe's
+  # doesn't, so the first program to make a sound waited a couple of seconds for WirePlumber to set
+  # up the sound cards, and one that looked for a device found none.
+  systemd.user.services.pipewire = lib.mkIf config.services.pipewire.enable {
+    wantedBy = [ "graphical-session.target" ];
   };
 
   # Canoe reads its configuration only from ~/.config/canoe/canoe.toml. It runs what its key
