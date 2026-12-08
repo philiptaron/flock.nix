@@ -58,11 +58,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
   #   looks unplugged while off, and came back at 60Hz.
   # - Canoe turns the monitors off after display_off_after (300s) without input, and back on with
   #   the next input, which goes nowhere itself. Idle inhibitors, logind's included, keep them on.
+  # - Canoe has edge resistance: while a window is moved or resized, its edges stop at the edges
+  #   of the screen, of bars and of each monitor, and go on after 20 more pixels.
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "canoe";
-    rev = "24992e90e2680cc12cc6f58bfef09a2e605e5c80";
-    hash = "sha256-9IsPPc49tH5/rpXdOvSDL1n7Q6km+POd2LzXaWLxYtc=";
+    rev = "7426783294bf36c5648d71a695dbcb44736433fd";
+    hash = "sha256-3OBwtNEJwG1yd9am3JCY0aLnq60+arigJ2MjtH4sPbs=";
   };
 
   cargoHash = "sha256-m60eXnAuaDrRrhKpOd9g8B5q4UCxp6IhEMu2SHI9zCg=";
