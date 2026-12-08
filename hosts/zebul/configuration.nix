@@ -27,6 +27,7 @@
     ../../modules/nixos/pki
     ../../modules/nixos/profiles.nix
     ../../modules/nixos/userborn.nix
+    ../../modules/nixos/wayshot.nix
     ../../modules/nixos/yubikey
 
     # Zebul-specific modules

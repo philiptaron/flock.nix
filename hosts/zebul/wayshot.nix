@@ -1,9 +1,13 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
-let
-  # wayshot (packages/wayshot) reads ~/.config/wayshot/config.toml. A [base] table there leaves
-  # every key it doesn't set unset rather than at wayshot's default, so `file` has to be said.
-  wayshotConfig = (pkgs.formats.toml { }).generate "wayshot.toml" {
+{
+  # Screenshots are wayshot's (modules/nixos/wayshot.nix).
+  programs.wayshot.settings = {
     base = {
       # Save each screenshot, and copy it too.
       file = true;
@@ -30,25 +34,23 @@ let
       sound_name = "screen-capture";
     };
   };
-in
-{
-  # wayshot takes screenshots, on GNOME's keys: Print drags out a region, Shift+Print takes every
-  # screen, and Alt+Print a window, picked with a click. Each is saved in ~/Pictures/Screenshots
-  # and copied, and its notification opens it when clicked. Canoe runs it from the store, so it
-  # needn't be on PATH.
-  programs.canoe.settings.hotkeys = {
-    "Print" = [
-      (lib.getExe pkgs.wayshot)
-      "--geometry"
-    ];
-    "Shift+Print" = [ (lib.getExe pkgs.wayshot) ];
-    "Alt+Print" = [
-      (lib.getExe pkgs.wayshot)
-      "--choose-toplevel"
-    ];
-  };
 
-  systemd.user.tmpfiles.users.philip.rules = [
-    "L+ %h/.config/wayshot/config.toml - - - - ${wayshotConfig}"
-  ];
+  # wayshot takes screenshots on GNOME's keys: Print drags out a region, Shift+Print takes every
+  # screen, and Alt+Print a window, picked with a click. Canoe runs it from the store, so it
+  # needn't be on PATH.
+  programs.canoe.settings.hotkeys =
+    let
+      wayshot = lib.getExe config.programs.wayshot.finalPackage;
+    in
+    {
+      "Print" = [
+        wayshot
+        "--geometry"
+      ];
+      "Shift+Print" = [ wayshot ];
+      "Alt+Print" = [
+        wayshot
+        "--choose-toplevel"
+      ];
+    };
 }
