@@ -32,8 +32,22 @@ let
   };
 in
 {
-  # wayshot takes screenshots; Canoe runs it from the store on Print Screen (canoe.nix), so it
+  # wayshot takes screenshots, on GNOME's keys: Print drags out a region, Shift+Print takes every
+  # screen, and Alt+Print a window, picked with a click. Each is saved in ~/Pictures/Screenshots
+  # and copied, and its notification opens it when clicked. Canoe runs it from the store, so it
   # needn't be on PATH.
+  programs.canoe.settings.hotkeys = {
+    "Print" = [
+      (lib.getExe pkgs.wayshot)
+      "--geometry"
+    ];
+    "Shift+Print" = [ (lib.getExe pkgs.wayshot) ];
+    "Alt+Print" = [
+      (lib.getExe pkgs.wayshot)
+      "--choose-toplevel"
+    ];
+  };
+
   systemd.user.tmpfiles.users.philip.rules = [
     "L+ %h/.config/wayshot/config.toml - - - - ${wayshotConfig}"
   ];
