@@ -18,18 +18,18 @@ succeeds. Run as root, without one, nothing changes.
  1 file changed, 29 insertions(+), 6 deletions(-)
 
 diff --git a/src/nix/host/local.rs b/src/nix/host/local.rs
-index ad780c27a7ed9..90600d5bec6e2 100644
+index e249586c81e26..63ad30720a0b9 100644
 --- a/src/nix/host/local.rs
 +++ b/src/nix/host/local.rs
-@@ -3,6 +3,7 @@ use std::convert::TryInto;
- use std::process::Stdio;
+@@ -2,6 +2,7 @@ use std::collections::HashMap;
+ use std::convert::TryInto;
  
  use async_trait::async_trait;
 +use shell_escape::unix::escape;
  use tokio::process::Command;
  
  use super::{CopyDirection, CopyOptions, Host, key_uploader};
-@@ -77,14 +78,28 @@ impl Host for Local {
+@@ -76,14 +77,28 @@ impl Host for Local {
              return Err(ColmenaError::Unsupported);
          }
  
@@ -64,7 +64,7 @@ index ad780c27a7ed9..90600d5bec6e2 100644
          };
  
          let mut execution = CommandExecution::new(command);
-@@ -189,3 +204,11 @@ impl Local {
+@@ -183,3 +198,11 @@ impl Local {
          result
      }
  }
