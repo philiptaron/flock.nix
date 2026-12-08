@@ -17,8 +17,9 @@
 // nothing new to lock, as when it runs again after commits that fix what an update broke, it amends
 // the last lockfile commit instead, if that doesn't say yet what it changes and isn't pushed.
 //
-// Run it in the flake's checkout, with `nix run .#flock-update`. Nix and h come from the PATH: the
-// machine's own, with its settings, and h with its identity's store.
+// It works in the checkout of philiptaron/flock.nix that `h go` gives, wherever it's run from, so it
+// never updates another flake. Nix and h come from the PATH: the machine's own, with its settings,
+// and h with its identity's store.
 package main
 
 import (
@@ -52,7 +53,8 @@ type node struct {
 }
 
 func run() error {
-	top, err := output("git", "rev-parse", "--show-toplevel")
+	// h go clones flock.nix first if there's no checkout of it.
+	top, err := output("h", "go", "philiptaron/flock.nix")
 	if err != nil {
 		return err
 	}
