@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Tue, 8 Dec 2026 14:46:08 -0800
+Subject: [PATCH] ALSA: usb-audio: Skip probe-time interface setup for MSI
+ X670E Carbon
+
+The Realtek ALC4080 USB audio on the MSI MPG X670E Carbon WiFi (USB ID
+0db0:d6e7) has six streaming interfaces with 68 altsettings in total,
+the same as the MSI MAG X570S's 0db0:a073. For each of them,
+__snd_usb_parse_audio_interface() switches the interface to alt 0,
+initialises pitch and the sample rate and switches back. Here the
+device's strings are read at 9.13 s and its last interface binds at
+14.30 s, about 5.2 seconds on every boot.
+
+That setup is redundant with snd_usb_endpoint_prepare() at stream-open
+time, so set QUIRK_FLAG_SKIP_IFACE_SETUP for this device, as for
+0db0:a073.
+
+Tested on 7.3.8: the last interface now binds 1.04 s after the strings
+are read, down from 5.16 s, all altsettings are still listed in
+/proc/asound/cardX/stream*, and S/PDIF playback works.
+
+Signed-off-by: Philip Taron <philip.taron@gmail.com>
+---
+ sound/usb/quirks.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/sound/usb/quirks.c b/sound/usb/quirks.c
+index ee08b4dfb13f7..e23e8eca3e027 100644
+--- a/sound/usb/quirks.c
++++ b/sound/usb/quirks.c
+@@ -2403,6 +2403,8 @@ static const struct usb_audio_quirk_flags_table quirk_flags_table[] = {
+ 		   QUIRK_FLAG_CTL_MSG_DELAY_1M | QUIRK_FLAG_MIXER_PLAYBACK_MIN_MUTE),
+ 	DEVICE_FLG(0x0d8c, 0x0102, /* C-Media CM6206 */
+ 		   QUIRK_FLAG_GET_SAMPLE_RATE),
++	DEVICE_FLG(0x0db0, 0xd6e7, /* MSI MPG X670E Carbon WiFi (ALC4080) */
++		   QUIRK_FLAG_SKIP_IFACE_SETUP),
+ 	DEVICE_FLG(0x0e0b, 0xfa01, /* Feaulle Rainbow */
+ 		   QUIRK_FLAG_GET_SAMPLE_RATE | QUIRK_FLAG_MIXER_PLAYBACK_MIN_MUTE),
+ 	DEVICE_FLG(0x0ecb, 0x205c, /* JBL Quantum610 Wireless */

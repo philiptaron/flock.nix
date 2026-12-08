@@ -15,6 +15,16 @@
       patch = ./0001-hda-intel-denylist-x670e-carbon.patch;
     }
 
+    # The MSI USB audio device's snd-usb-audio probe switches each of its 68 altsettings in and out
+    # and sets each one's sample rate, about 5 seconds every boot, before PipeWire can see the card
+    # that feeds the Polk. QUIRK_FLAG_SKIP_IFACE_SETUP skips that, as upstream does for the sibling
+    # MSI MAG X570S. From the alc4080-x670e-carbon-skip-iface-setup-7.3.8 branch of the Linux h
+    # clone; its alc4080-x670e-carbon-skip-iface-setup branch has it on mainline, for alsa-devel.
+    {
+      name = "ALSA: usb-audio: Skip probe-time interface setup for MSI X670E Carbon";
+      patch = ./0001-usb-audio-skip-iface-setup-x670e-carbon.patch;
+    }
+
     # Build Terminus 8x16 into the kernel, and draw the console in it from the kernel's first line
     # on. setfont can't do that: the console starts in a built-in font until systemd-vconsole-setup
     # runs, and fbcon goes back to a built-in font whenever it moves to a new framebuffer, as when
