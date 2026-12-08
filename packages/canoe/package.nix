@@ -60,11 +60,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
   #   the next input, which goes nowhere itself. Idle inhibitors, logind's included, keep them on.
   # - Canoe has edge resistance: while a window is moved or resized, its edges stop at the edges
   #   of the screen, of bars and of each monitor, and go on after 20 more pixels.
+  # - Double-clicking a window edge grows the window to that edge of its monitor, up to any bar
+  #   there. Double-clicking a corner grows both of its edges.
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "canoe";
-    rev = "7426783294bf36c5648d71a695dbcb44736433fd";
-    hash = "sha256-3OBwtNEJwG1yd9am3JCY0aLnq60+arigJ2MjtH4sPbs=";
+    rev = "cc4fd52faef8d011f4e1e41e2e0b51179e749881";
+    hash = "sha256-ZCnX/bdsF7O4jpaENuFrCrrDDC97naSyjy0WpolzZAs=";
   };
 
   cargoHash = "sha256-m60eXnAuaDrRrhKpOd9g8B5q4UCxp6IhEMu2SHI9zCg=";
