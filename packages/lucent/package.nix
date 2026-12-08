@@ -1,7 +1,7 @@
 # Lucent, a Wayland notification daemon and volume/brightness OSD. It's not in nixpkgs. D-Bus starts
 # it for each notification, and it exits once the last one closes, so it costs nothing at idle.
 #
-# This builds philiptaron/Lucent, a fork carrying our commits on CPT-Dawn/Lucent's main (Missed
+# This builds philiptaron/lucent, a fork carrying our commits on CPT-Dawn/Lucent's main (Missed
 # Notifications, counted by a Canoe iconlet, and the sounds notifications ask for, played through
 # PipeWire), as overlays/default.nix describes.
 {
@@ -17,16 +17,16 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "lucent";
-  version = "2.1.1-unstable-2026-12-08";
+  version = "2.2.0-unstable-2026-12-08";
 
   src = fetchFromGitHub {
     owner = "philiptaron";
-    repo = "Lucent";
-    rev = "fe9d8bb84c9a03dc65889db1d53ab4312cab7d89";
-    hash = "sha256-yN4i58PHXGI4RP/zGimuFuCa2CldMLOwvQI0JBcqT1A=";
+    repo = "lucent";
+    rev = "6a4c34e650d73bb8c1dddff6028fbc7b9a531fb0";
+    hash = "sha256-w/Wmk1fWvJXXo7t+e3Sb2/lhpbV0anITwXB8Q0jslW0=";
   };
 
-  cargoHash = "sha256-Jia5+eubaEVslvq9F5EKnn5NrzBNq+AyS99p/7lQIB8=";
+  cargoHash = "sha256-Bh6aa2LwwV678XqTR9sIUf7JiUNM8Dzhg+/uKIL+/oo=";
 
   # The pipewire crate makes its bindings with bindgen, which needs libclang.
   nativeBuildInputs = [
@@ -61,8 +61,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   meta = {
     description = "Wayland notification daemon and volume/brightness OSD that exits when idle";
-    homepage = "https://github.com/philiptaron/Lucent";
-    changelog = "https://github.com/philiptaron/Lucent/blob/${finalAttrs.src.rev}/CHANGELOG.md";
+    homepage = "https://github.com/philiptaron/lucent";
+    changelog = "https://github.com/philiptaron/lucent/blob/${finalAttrs.src.rev}/CHANGELOG.md";
     license = lib.licenses.mit;
     platforms = lib.platforms.linux;
     mainProgram = "lucent";
