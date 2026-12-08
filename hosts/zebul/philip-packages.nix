@@ -44,6 +44,11 @@
   # https://ghostty.org/
   ghostty,
 
+  # `ghostty-layout` opens a Ghostty window of tabs of split panes, each a zmx session on a remote
+  # host (packages/ghostty-layout). The layouts, and their launcher entries, are in ~/.config and
+  # ~/.local/share/applications.
+  ghostty-layout,
+
   # `chromium` is a browser from Google.
   # https://www.chromium.org/
   chromium,
