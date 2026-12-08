@@ -12,7 +12,7 @@ let
       # Pick windows (--choose-toplevel) with Canoe's picker, which shares screens too, rather
       # than in a terminal: it dims the screen and highlights the window under the pointer, and a
       # click picks it.
-      chooser = "${lib.getExe pkgs.canoe} --share-picker";
+      chooser = "${lib.getExe pkgs.canoe} share-picker";
     };
 
     # Where GNOME saved them, under its name for them.
