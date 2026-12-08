@@ -115,3 +115,15 @@ func TestSizeTable(t *testing.T) {
 		t.Errorf("sizeTable =\n%s\nwant\n%s", got, want)
 	}
 }
+
+func TestDescribed(t *testing.T) {
+	names := []string{"mimas", "zebul"}
+	bare := "flake.nix: update the lockfile\n\nFlake lock file updates:\n\n• Updated input 'nixpkgs':\n"
+	if described(bare, names) {
+		t.Errorf("described(%q) = true, want false", bare)
+	}
+	full := bare + "\nzebul:\n  Version changes:\n"
+	if !described(full, names) {
+		t.Errorf("described(%q) = false, want true", full)
+	}
+}

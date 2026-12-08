@@ -13,7 +13,9 @@
 // The commit of flake.lock that `nix flake update --commit-lock-file` makes is then amended with
 // what it changes on each node, so the history says what each update brought, and the tree is
 // never dirty with the new flake.lock while the systems build. Nothing in the systems depends on
-// the flake's own revision, so the amended commit deploys the systems that were diffed.
+// the flake's own revision, so the amended commit deploys the systems that were diffed. When there's
+// nothing new to lock, as when it runs again after commits that fix what an update broke, it amends
+// the last lockfile commit instead, if that doesn't say yet what it changes and isn't pushed.
 //
 // Run it in the flake's checkout, with `nix run .#flock-update`. Nix and h come from the PATH: the
 // machine's own, with its settings, and h with its identity's store.
@@ -146,19 +148,17 @@ func run() error {
 		fmt.Print("\n" + table)
 	}
 
-	if before != after && len(sections) > 0 {
-		message, err := output("git", "log", "-1", "--format=%B")
-		if err != nil {
+	target := after
+	if before == after {
+		// Nothing new to lock, as when this runs again after fixing what the update broke: say what
+		// changes in the lockfile's commit from before, if it doesn't say yet.
+		if target, err = lockfileCommit(names); err != nil {
 			return err
 		}
-		message += "\n\n" + table + strings.Join(sections, "\n\n") + "\n"
-		// Naming flake.lock commits it as it is in the tree, which is as it was committed, and leaves
-		// out whatever else is staged; whitespace cleanup keeps nvd's lines as they are.
-		cmd := exec.Command("git", "commit", "--quiet", "--amend", "--cleanup=whitespace", "--file=-", "--", "flake.lock")
-		cmd.Stdin = strings.NewReader(message)
-		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("amending the lockfile's commit: %w", err)
+	}
+	if target != "" && len(sections) > 0 {
+		if err := amendLockfileCommit(target, after, table+strings.Join(sections, "\n\n")); err != nil {
+			return err
 		}
 		fmt.Println("\nAmended the lockfile's commit with what it changes on each host.")
 	}
@@ -188,6 +188,78 @@ func run() error {
 		}
 	}
 	return nil
+}
+
+// lockfileCommit gives the newest commit that `nix flake update --commit-lock-file` made, when its
+// message doesn't say yet what it changes on the nodes and no remote branch has it, so amending it
+// rewrites nothing anyone else has. Otherwise it gives "".
+func lockfileCommit(names []string) (string, error) {
+	commit, err := output("git", "log", "-1", "--format=%H", "--grep=^Flake lock file updates:$", "--", "flake.lock")
+	if err != nil || commit == "" {
+		return "", err
+	}
+	message, err := output("git", "log", "-1", "--format=%B", commit)
+	if err != nil {
+		return "", err
+	}
+	if described(message, names) {
+		return "", nil
+	}
+	remotes, err := output("git", "branch", "--remotes", "--contains", commit)
+	if err != nil {
+		return "", err
+	}
+	if remotes != "" {
+		fmt.Printf("\nThe lockfile's commit %.12s is pushed already, so it stays as it is.\n", commit)
+		return "", nil
+	}
+	return commit, nil
+}
+
+// described says whether a lockfile commit's message has a node's section already.
+func described(message string, names []string) bool {
+	for _, line := range strings.Split(message, "\n") {
+		if name, ok := strings.CutSuffix(line, ":"); ok && slices.Contains(names, name) {
+			return true
+		}
+	}
+	return false
+}
+
+// amendLockfileCommit adds what the update changes on the nodes to the message of the lockfile's
+// commit. When later commits have come since, as fixes for what the update broke, an amend! commit
+// for it is squashed into it, which leaves every tree as it was. Whitespace cleanup keeps nvd's
+// lines as they are.
+func amendLockfileCommit(commit, head, description string) error {
+	message, err := output("git", "log", "-1", "--format=%B", commit)
+	if err != nil {
+		return err
+	}
+	message += "\n\n" + description + "\n"
+
+	// --only, with no paths, leaves out whatever is staged.
+	args := []string{"commit", "--quiet", "--only", "--cleanup=whitespace", "--file=-"}
+	if commit == head {
+		args = append(args, "--amend")
+	} else {
+		subject, err := output("git", "log", "-1", "--format=%s", commit)
+		if err != nil {
+			return err
+		}
+		message = "amend! " + subject + "\n\n" + message
+		args = append(args, "--allow-empty")
+	}
+	cmd := exec.Command("git", args...)
+	cmd.Stdin = strings.NewReader(message)
+	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("amending the lockfile's commit: %w", err)
+	}
+	if commit == head {
+		return nil
+	}
+	return passthrough("git", "-c", "sequence.editor=true", "rebase", "--quiet", "--interactive",
+		"--autosquash", "--autostash", commit+"^")
 }
 
 // finishSwitch switches a node to its new system once more, when colmena's switch failed after it
