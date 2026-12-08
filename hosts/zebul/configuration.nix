@@ -14,6 +14,7 @@
     # Reusable modules from modules/nixos/
     ../../modules/nixos/bash.nix
     ../../modules/nixos/boot-analysis.nix
+    ../../modules/nixos/canoe.nix
     ../../modules/nixos/fonts.nix
     ../../modules/nixos/git.nix
     ../../modules/nixos/h.nix
