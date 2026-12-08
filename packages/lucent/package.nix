@@ -17,16 +17,16 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "lucent";
-  version = "2.1.1-unstable-2026-11-30";
+  version = "2.1.1-unstable-2026-12-08";
 
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "Lucent";
-    rev = "8314f8e5abca7c9bdf810a55222e15b782b58314";
-    hash = "sha256-wwYGZ/CdWIASul0hh537lhlqpoGBc8xx2ukQ/Fm2XpU=";
+    rev = "fe9d8bb84c9a03dc65889db1d53ab4312cab7d89";
+    hash = "sha256-yN4i58PHXGI4RP/zGimuFuCa2CldMLOwvQI0JBcqT1A=";
   };
 
-  cargoHash = "sha256-Q6t5FyUht2Po2yu7B3mgEVV1IztIQu72b0pjqh6ExSw=";
+  cargoHash = "sha256-Jia5+eubaEVslvq9F5EKnn5NrzBNq+AyS99p/7lQIB8=";
 
   # The pipewire crate makes its bindings with bindgen, which needs libclang.
   nativeBuildInputs = [
