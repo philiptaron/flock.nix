@@ -12,6 +12,7 @@
 
   imports = [
     # Reusable modules from modules/nixos/
+    ../../modules/nixos/alsa-ucm.nix
     ../../modules/nixos/bash.nix
     ../../modules/nixos/boot-analysis.nix
     ../../modules/nixos/canoe.nix
