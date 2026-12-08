@@ -1,10 +1,8 @@
-{ pkgs, ... }:
-
-let
-  # Lucent reads ~/.config/lucent/config.toml each time D-Bus starts it. Its popups take Canoe's
-  # look: Canoe's font (`sans`, at its 15 logical pixels, which is 11pt), solid colours from its
-  # palette (menu silver, title bar navy), and square corners with a black frame.
-  lucentConfig = (pkgs.formats.toml { }).generate "lucent.toml" {
+{
+  # Notifications are Lucent's (modules/nixos/lucent.nix). Its popups take Canoe's look: Canoe's
+  # font (`sans`, at its 15 logical pixels, which is 11pt), solid colours from its palette (menu
+  # silver, title bar navy), and square corners with a black frame.
+  programs.lucent.settings = {
     # 15 seconds rather than 5, unless the program asks for its own. One that times out before
     # the pointer rests on it is kept, and counted by an iconlet on the desktop; double-clicking
     # that shows them again.
@@ -31,15 +29,6 @@ let
       critical = "#800000";
     };
   };
-in
-{
-  # Notifications are Lucent's (packages/lucent): D-Bus starts it for a notification, through the
-  # activation file in its share/dbus-1, which names it by its full path, and it exits once the last
-  # one closes. Nothing runs `lucent` by name, so it's not on PATH.
-  services.dbus.packages = [ pkgs.lucent ];
-  systemd.user.tmpfiles.users.philip.rules = [
-    "L+ %h/.config/lucent/config.toml - - - - ${lucentConfig}"
-  ];
 
   # Its count of missed notifications, an iconlet, goes in the top-right corner, by the popups, and
   # stays above windows, where it can be seen.

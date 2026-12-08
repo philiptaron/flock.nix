@@ -19,6 +19,7 @@
     ../../modules/nixos/git.nix
     ../../modules/nixos/h.nix
     ../../modules/nixos/kernel-debug
+    ../../modules/nixos/lucent.nix
     ../../modules/nixos/nix.nix
     ../../modules/nixos/sound.nix
     ../../modules/nixos/ssh.nix
