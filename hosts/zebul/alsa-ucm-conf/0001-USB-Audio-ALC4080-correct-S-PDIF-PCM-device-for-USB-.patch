@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Tue, 8 Dec 2026 14:08:07 -0800
+Subject: [PATCH] USB-Audio: ALC4080 - correct S/PDIF PCM device for USB
+ 0db0:d6e7
+
+USB 0db0:d6e7 - MSI MPG X670E Carbon WiFi
+
+The optical S/PDIF output is USB interface 6 (Endpoint 8 OUT), which
+snd-usb-audio splits into two PCM devices: sub-device 2 holds its PCM
+altsets 1-10 (Format Type I), and sub-device 3 holds altset 11 alone,
+which is Format Type III (IEC61937, bmFormats 0x1381). The default
+SpdifPCM "3" therefore plays PCM through the IEC61937 altset.
+
+On this board that is audible, unlike on 0db0:e5c3, but it is the
+wrong altset for PCM. Use sub-device 2, as for the other boards in
+spdif_dev2.
+
+Signed-off-by: Philip Taron <philip.taron@gmail.com>
+---
+ ucm2/USB-Audio/Realtek/ALC4080-HiFi.conf | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/ucm2/USB-Audio/Realtek/ALC4080-HiFi.conf b/ucm2/USB-Audio/Realtek/ALC4080-HiFi.conf
+index f6cf69dd91953..2fa5bbfaa40d4 100644
+--- a/ucm2/USB-Audio/Realtek/ALC4080-HiFi.conf
++++ b/ucm2/USB-Audio/Realtek/ALC4080-HiFi.conf
+@@ -98,7 +98,7 @@ If.spdif_dev2 {
+ 	Condition {
+ 		Type RegexMatch
+ 		String "${CardComponents}"
+-		Regex "USB(0b05:(1996|1a5[23c])|0db0:1feb)"
++		Regex "USB(0b05:(1996|1a5[23c])|0db0:(1feb|d6e7))"
+ 	}
+ 	True.Define {
+ 		SpdifName "S/PDIF Output"

@@ -1,3 +1,5 @@
+{ pkgs, ... }:
+
 {
   # Zebul audio topology
   # =====================
@@ -34,6 +36,18 @@
   #      HDMI/ARC) ever completes an audio handshake: all HDMI pins read
   #      monitor_present=0. So "Nvidia audio doesn't work" is expected -- there's
   #      simply nowhere for its output to go. Stay on the optical S/PDIF path.
+
+  # The S/PDIF output is one USB interface that snd-usb-audio splits into two PCM devices: device 2
+  # has the interface's PCM altsets, and device 3 only an IEC61937 one, for compressed audio. The
+  # ALC4080's UCM files send S/PDIF to device 3 unless the board is listed for device 2, as some
+  # MSI and ASUS boards are. The patch lists this one, from a commit on the
+  # alc4080-x670e-carbon-spdif branch of philiptaron/alsa-ucm-conf, sent upstream; the h clone's
+  # alc4080-x670e-carbon-spdif-1.2.16.1 branch has it on the release nixpkgs builds.
+  hardware.alsa.ucm.package = pkgs.alsa-ucm-conf.overrideAttrs (old: {
+    patches = old.patches or [ ] ++ [
+      ./alsa-ucm-conf/0001-USB-Audio-ALC4080-correct-S-PDIF-PCM-device-for-USB-.patch
+    ];
+  });
 
   # Keep the S/PDIF sink always running so the Polk soundbar never loses clock lock.
   # Without this, PipeWire suspends the node when idle, the S/PDIF transmitter stops
