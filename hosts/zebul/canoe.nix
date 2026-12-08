@@ -104,7 +104,4 @@
 
   # GTK programs keep their settings in dconf.
   programs.dconf.enable = true;
-
-  # wireplumber queries UPower and logs errors when it's not activatable.
-  services.upower.enable = true;
 }

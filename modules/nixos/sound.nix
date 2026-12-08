@@ -11,4 +11,7 @@
   # RealtimeKit service hands out realtime scheduling priority to user processes on demand.
   # pipewire and wireplumber services use this to acquire realtime priority.
   security.rtkit.enable = true;
+
+  # wireplumber queries UPower and logs errors when it's not activatable.
+  services.upower.enable = true;
 }
