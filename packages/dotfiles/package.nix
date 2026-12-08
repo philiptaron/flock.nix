@@ -18,9 +18,6 @@ let
   vimPlugins = {
     vim-autoformat = inputs.vim-autoformat;
     vim-nix = inputs.vim-nix;
-    editorconfig-vim = inputs.editorconfig-vim;
-    promptline-vim = inputs.promptline-vim;
-    vim-ripgrep = inputs.vim-ripgrep;
     vim-better-whitespace = inputs.vim-better-whitespace;
     vim-abolish = inputs.vim-abolish;
     vim-dispatch = inputs.vim-dispatch;
@@ -29,7 +26,6 @@ let
     vim-surround = inputs.vim-surround;
     vim-unimpaired = inputs.vim-unimpaired;
     vim-airline = inputs.vim-airline;
-    vim-airline-themes = inputs.vim-airline-themes;
   };
 
   # Generate shell commands to copy each plugin.

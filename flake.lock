@@ -27,22 +27,6 @@
         "type": "github"
       }
     },
-    "editorconfig-vim": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1773621674,
-        "narHash": "sha256-IBxOxw9Rg5P6Oa/jIcgxKYgB9pZQe9hpy3PEyzWU2IE=",
-        "owner": "editorconfig",
-        "repo": "editorconfig-vim",
-        "rev": "c0227885a06b155d5aa5465e08b9800e8c939f70",
-        "type": "github"
-      },
-      "original": {
-        "owner": "editorconfig",
-        "repo": "editorconfig-vim",
-        "type": "github"
-      }
-    },
     "h": {
       "inputs": {
         "nixpkgs": [
@@ -81,40 +65,20 @@
         "type": "github"
       }
     },
-    "promptline-vim": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1553946268,
-        "narHash": "sha256-bVbLg4w2j3K52c2qQ0XJJOzDflH4h5HlBMhEbD2nkrc=",
-        "owner": "edkolev",
-        "repo": "promptline.vim",
-        "rev": "106418570a0ecc33b35439e24b051be34f829b94",
-        "type": "github"
-      },
-      "original": {
-        "owner": "edkolev",
-        "repo": "promptline.vim",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
         "colmena": "colmena",
-        "editorconfig-vim": "editorconfig-vim",
         "h": "h",
         "nixpkgs": "nixpkgs",
-        "promptline-vim": "promptline-vim",
         "systems": "systems",
         "vim-abolish": "vim-abolish",
         "vim-airline": "vim-airline",
-        "vim-airline-themes": "vim-airline-themes",
         "vim-autoformat": "vim-autoformat",
         "vim-better-whitespace": "vim-better-whitespace",
         "vim-dispatch": "vim-dispatch",
         "vim-endwise": "vim-endwise",
         "vim-nix": "vim-nix",
         "vim-repeat": "vim-repeat",
-        "vim-ripgrep": "vim-ripgrep",
         "vim-surround": "vim-surround",
         "vim-unimpaired": "vim-unimpaired"
       }
@@ -163,22 +127,6 @@
       "original": {
         "owner": "vim-airline",
         "repo": "vim-airline",
-        "type": "github"
-      }
-    },
-    "vim-airline-themes": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1758569352,
-        "narHash": "sha256-xTgitX/kL8m/zjcxjCe4WWvhKfVPS284GoZjWkWc/gY=",
-        "owner": "vim-airline",
-        "repo": "vim-airline-themes",
-        "rev": "77aab8c6cf7179ddb8a05741da7e358a86b2c3ab",
-        "type": "github"
-      },
-      "original": {
-        "owner": "vim-airline",
-        "repo": "vim-airline-themes",
         "type": "github"
       }
     },
@@ -275,22 +223,6 @@
       "original": {
         "owner": "tpope",
         "repo": "vim-repeat",
-        "type": "github"
-      }
-    },
-    "vim-ripgrep": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1638310845,
-        "narHash": "sha256-OvQPTEiXOHI0uz0+6AVTxyJ/TUMg6kd3BYTAbnCI7W8=",
-        "owner": "jremmen",
-        "repo": "vim-ripgrep",
-        "rev": "2bb2425387b449a0cd65a54ceb85e123d7a320b8",
-        "type": "github"
-      },
-      "original": {
-        "owner": "jremmen",
-        "repo": "vim-ripgrep",
         "type": "github"
       }
     },

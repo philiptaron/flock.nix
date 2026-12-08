@@ -6,6 +6,7 @@
 "
 
 filetype plugin indent on
+packadd! editorconfig           " Respect the .editorconfig file in repositories
 
 let c_no_curly_error = 1
 
@@ -24,6 +25,8 @@ set encoding=utf-8              " Set default encoding to UTF-8
 set expandtab                   " Use spaces instead of tabs
 set fileformats=unix,dos,mac    " Prefer Unix over Windows over OS 9 formats
 set fillchars=vert:\│           " Use a bigger pipe in vertical splits
+set grepformat=%f:%l:%c:%m      " Read ripgrep's --vimgrep lines
+set grepprg=rg\ --vimgrep\ --smart-case " Search with ripgrep, ignoring case as smartcase does
 set hidden                      " Abandon changes not on screen
 set history=10000               " Maintain the maximum amount of history
 set hlsearch                    " Highlight found searches
@@ -93,7 +96,6 @@ colorscheme selenized_bw        " Sort of a vibrant pastel
 "
 let g:airline_powerline_fonts=1     " Use the fancy Powerline symbols
 let g:airline_detect_spell=0        " Don't show spelling in the status bar
-let g:airline_theme='xtermlight'    " Use the light theme
 let g:airline_extensions=[]         " Turn off all extensions
 let g:airline#parts#ffenc#skip_expected_string='utf-8[unix]'
 
@@ -135,8 +137,8 @@ command! -nargs=* -complete=help Help vertical belowright help <args>
 " Use backslash-space
 nnoremap <Leader><Space> :nohlsearch<CR>
 
-" Use backslash-f to search
-nnoremap <Leader>f :Rg<CR>
+" Use backslash-f to search for the word under the cursor, with the matches in the quickfix list
+nnoremap <silent> <Leader>f :silent grep! -- <cword> \| cwindow \| redraw!<CR>
 
 " Use backslash-( to sort the current `i(` block (parameter lists, for instance)
 nnoremap <Leader>( vi(:sort<CR>
