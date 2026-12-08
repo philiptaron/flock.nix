@@ -45,6 +45,9 @@ rustPlatform.buildRustPackage (finalAttrs: {
   version = "0.7.0-unstable-2026-12-08";
 
   # What the fork carries on upstream's main:
+  # - Canoe reads canoe.toml from XDG_CONFIG_HOME, and without one there, from the directories of
+  #   XDG_CONFIG_DIRS, so a system can give everyone a canoe.toml in /etc/xdg/canoe. Its icons are
+  #   looked for in those directories too.
   # - Canoe keeps the mode the console left on the monitor, so its first frame is a page flip
   #   rather than a modeset: zebul's console runs at 175Hz (`video=` in hosts/zebul/boot.nix), and
   #   the monitor's preferred mode is 60Hz.
@@ -65,11 +68,11 @@ rustPlatform.buildRustPackage (finalAttrs: {
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "canoe";
-    rev = "cf867f20e77c0be99ff35e552f156bcebd938830";
-    hash = "sha256-DXL4QRYtAJfkdKROFq85qsIGDou9+x6AVlGAiuL7nDE=";
+    rev = "d73023cd7a3765f709d22834b38cfd7490d28b96";
+    hash = "sha256-cXEftlnKigAb60hZ6q+98Mq/nd6o5rupwtJdCU60fdI=";
   };
 
-  cargoHash = "sha256-m60eXnAuaDrRrhKpOd9g8B5q4UCxp6IhEMu2SHI9zCg=";
+  cargoHash = "sha256-9yXyrxpK4N9xvTqrxLiALd9Fz/nM00wzUi2iQotDyow=";
 
   # Canoe starts this Xwayland, with its directory leading the PATH Xwayland starts with; the
   # programs Canoe launches keep the PATH Canoe was given.
