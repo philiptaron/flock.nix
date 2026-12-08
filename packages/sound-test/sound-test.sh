@@ -30,7 +30,9 @@ fail() {
 
 # Run soon after login, this may be what starts PipeWire, and WirePlumber takes a couple of seconds
 # after that to set up the sound cards. So it looks for the microphone and the default output until
-# both are there, for up to $wait seconds.
+# both are there, for up to $wait seconds. The output is the one chosen as the default,
+# default.configured.audio.sink: until that one is set up, WirePlumber makes whichever output is
+# there the default, default.audio.sink, for the moment.
 wait=10
 deadline=$((SECONDS + wait))
 while :; do
@@ -40,8 +42,15 @@ while :; do
       ((."node.description" // "") | test($pattern; "i")))) // empty
     | "\(."node.name")\t\(."node.description")\t\(."node.nick" // ."node.description")"' <<<"$dump")
   sink_name=$(jq -r '
-    first(.[] | select(.type == "PipeWire:Interface:Metadata" and .props."metadata.name" == "default")
-      | .metadata[] | select(.key == "default.audio.sink") | .value.name) // empty' <<<"$dump")
+    (first(.[]
+      | select(.type == "PipeWire:Interface:Metadata" and .props."metadata.name" == "default")
+      | .metadata) // []) as $default
+    | (first($default[] | select(.key == "default.configured.audio.sink") | .value.name)
+      // first($default[] | select(.key == "default.audio.sink") | .value.name)
+      // "") as $name
+    | first(.[] | select(.info.props?."node.name" == $name and $name != "")
+      | .info.props."node.name")
+    // empty' <<<"$dump")
   if [[ -n $source && -n $sink_name ]] || ((SECONDS >= deadline)); then
     break
   fi
@@ -95,7 +104,8 @@ failed=0
 for channel in FL:front-left FR:front-right; do
   position=${channel%%:*}
   name=${channel#*:}
-  record "$tmp/$name.wav" pw-play --channel-map="$position" "$SOUNDS/audio-channel-$name.oga"
+  record "$tmp/$name.wav" pw-play --target "$sink_name" --channel-map="$position" \
+    "$SOUNDS/audio-channel-$name.oga"
   heard=$(loudest "$tmp/$name.wav")
   if awk -v h="$heard" -v b="$background" -v m="$margin" 'BEGIN { exit !(h >= b + m) }'; then
     verdict=heard
