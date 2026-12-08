@@ -42,7 +42,7 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "canoe";
-  version = "0.7.0-beta.3-unstable-2026-12-01";
+  version = "0.7.0-unstable-2026-12-08";
 
   # What the fork carries on upstream's main:
   # - Canoe keeps the mode the console left on the monitor, so its first frame is a page flip
@@ -61,11 +61,11 @@ rustPlatform.buildRustPackage (finalAttrs: {
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "canoe";
-    rev = "f50f264edc20bc089cccdd11388fdd63f82d1a3a";
-    hash = "sha256-4h0RGjVuunNprmsha5JCOkJ8QC0/M71law9vhkhvaWU=";
+    rev = "24992e90e2680cc12cc6f58bfef09a2e605e5c80";
+    hash = "sha256-9IsPPc49tH5/rpXdOvSDL1n7Q6km+POd2LzXaWLxYtc=";
   };
 
-  cargoHash = "sha256-GVFU1KMWrzhAsMXBPkxkGNArwxCfvMgdbKmaPZCk2/M=";
+  cargoHash = "sha256-m60eXnAuaDrRrhKpOd9g8B5q4UCxp6IhEMu2SHI9zCg=";
 
   # Canoe starts this Xwayland, with its directory leading the PATH Xwayland starts with; the
   # programs Canoe launches keep the PATH Canoe was given.

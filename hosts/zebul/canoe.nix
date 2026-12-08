@@ -42,7 +42,7 @@
         terminal_cmd = lib.getExe pkgs.ghostty;
         launcher_cmd = [
           "canoe"
-          "--launcher"
+          "launcher"
         ];
         lock_cmd = [ ];
         hotkeys = {
@@ -82,7 +82,7 @@
     # contrib/xdg-desktop-portal-wlr/canoe; NixOS hands the portal its configuration with --config.
     wlr.settings.screencast = {
       chooser_type = "dmenu";
-      chooser_cmd = "${lib.getExe pkgs.canoe} --share-picker";
+      chooser_cmd = "${lib.getExe pkgs.canoe} share-picker";
     };
 
     extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
