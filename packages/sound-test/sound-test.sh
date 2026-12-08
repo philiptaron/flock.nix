@@ -28,22 +28,37 @@ fail() {
   exit 1
 }
 
-dump=$(pw-dump)
-source=$(jq -r --arg pattern "$pattern" '
-  first(.[] | .info.props? // {} | select(."media.class" == "Audio/Source" and
-    ((."node.description" // "") | test($pattern; "i")))) // empty
-  | "\(."node.name")\t\(."node.description")\t\(."node.nick" // ."node.description")"' <<<"$dump")
+# Run soon after login, this may be what starts PipeWire, and WirePlumber takes a couple of seconds
+# after that to set up the sound cards. So it looks for the microphone and the default output until
+# both are there, for up to $wait seconds.
+wait=10
+deadline=$((SECONDS + wait))
+while :; do
+  dump=$(pw-dump)
+  source=$(jq -r --arg pattern "$pattern" '
+    first(.[] | .info.props? // {} | select(."media.class" == "Audio/Source" and
+      ((."node.description" // "") | test($pattern; "i")))) // empty
+    | "\(."node.name")\t\(."node.description")\t\(."node.nick" // ."node.description")"' <<<"$dump")
+  sink_name=$(jq -r '
+    first(.[] | select(.type == "PipeWire:Interface:Metadata" and .props."metadata.name" == "default")
+      | .metadata[] | select(.key == "default.audio.sink") | .value.name) // empty' <<<"$dump")
+  if [[ -n $source && -n $sink_name ]] || ((SECONDS >= deadline)); then
+    break
+  fi
+  sleep 0.25
+done
 if [[ -z $source ]]; then
-  echo "sound-test: no microphone matches \"$pattern\"" >&2
-  fail "No microphone matches \"$pattern\"."
+  echo "sound-test: no microphone matches \"$pattern\" after ${wait}s" >&2
+  fail "No microphone matches \"$pattern\" after ${wait}s."
+fi
+if [[ -z $sink_name ]]; then
+  echo "sound-test: no default output after ${wait}s" >&2
+  fail "No default output after ${wait}s."
 fi
 # The nick is the device's name without its profile's, such as "HD Pro Webcam C920" for "HD Pro
 # Webcam C920 Analog Stereo", short enough for the notification.
 IFS=$'\t' read -r source_name source_description source_nick <<<"$source"
 
-sink_name=$(jq -r '
-  first(.[] | select(.type == "PipeWire:Interface:Metadata" and .props."metadata.name" == "default")
-    | .metadata[] | select(.key == "default.audio.sink") | .value.name) // empty' <<<"$dump")
 sink_description=$(jq -r --arg name "$sink_name" '
   first(.[] | .info.props? // {} | select(."node.name" == $name) | ."node.description") // $name' \
   <<<"$dump")
