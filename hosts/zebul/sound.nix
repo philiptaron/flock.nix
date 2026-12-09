@@ -1,5 +1,18 @@
 { pkgs, ... }:
 
+let
+  # The login chime plays on the S/PDIF output, PCM device 2 of the MSI's USB audio, switched on as
+  # the UCM files switch it on, at the volume used in the session, and is timed on the webcam's
+  # microphone. At login, the session starts the S/PDIF output again.
+  login-chime = pkgs.login-chime.override {
+    card = "Audio";
+    device = 2;
+    controls = [ "name='PCM Playback Switch',index=2" ];
+    volume = 0.71;
+    microphone = "C920";
+    output = "alsa_output.usb-Generic_USB_Audio-00.HiFi__SPDIF__sink";
+  };
+in
 {
   # Zebul audio topology
   # =====================
@@ -48,6 +61,16 @@
       ./alsa-ucm-conf/0001-USB-Audio-ALC4080-correct-S-PDIF-PCM-device-for-USB-.patch
     ];
   });
+
+  # When greetd starts, the greeter plays the login chime (packages/login-chime) on the S/PDIF
+  # output, straight to ALSA. The chime opens with an oboe's A alone, which is what the Polk
+  # swallows while it locks on; login-chime listens for it on the webcam and says in the journal how
+  # long the Polk took (`journalctl -b _SYSTEMD_USER_UNIT=login-chime.service`). The bassoons come
+  # in after that, heard whole. login-chime.session hands the S/PDIF output over to the session:
+  # its WirePlumber waits for the chime to be done, and the output starts again at login, so the
+  # Polk locks on before anything in the session plays.
+  users.users.greeter.packages = [ login-chime ];
+  users.users.philip.packages = [ login-chime.session ];
 
   # Keep the S/PDIF sink always running so the Polk soundbar never loses clock lock.
   # Without this, PipeWire suspends the node when idle, the S/PDIF transmitter stops
