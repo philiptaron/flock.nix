@@ -96,6 +96,10 @@
     # For a while: log when each module's init starts and how long it takes, to see what holds back
     # the S/PDIF device's snd-usb-audio probe at boot.
     "initcall_debug"
+    # For one boot: the USB core's debug messages, to see what the S/PDIF device's 1.7 s of
+    # descriptor reads at boot is spent on, with room in the kernel's log for them.
+    "dyndbg=\"module usbcore +p\""
+    "log_buf_len=16M"
   ];
 
   # No software RAID in this system.
