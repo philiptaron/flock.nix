@@ -1,4 +1,4 @@
-{ lib, pkgs, ... }:
+{ pkgs, ... }:
 
 {
   # Zebul audio topology
@@ -48,28 +48,6 @@
       ./alsa-ucm-conf/0001-USB-Audio-ALC4080-correct-S-PDIF-PCM-device-for-USB-.patch
     ];
   });
-
-  # At login, login-sound (packages/login-sound) starts the S/PDIF output with the login chime, so
-  # the Polk locks on before anything else plays, rather than swallowing the start of the first
-  # sound. The chime opens with an oboe's A alone, which is what the Polk swallows; login-sound
-  # listens for it on the webcam and says in the journal how long the Polk took to lock on
-  # (`journalctl --user -u login-sound`). The bassoons come in after that, heard whole. It runs
-  # beside the session rather than ahead of it: as a oneshot, it would hold up
-  # graphical-session.target.
-  systemd.user.services.login-sound = {
-    description = "Start the S/PDIF output with the login chime, timing the Polk locking on";
-    wantedBy = [ "graphical-session.target" ];
-    partOf = [ "graphical-session.target" ];
-    after = [
-      "pipewire.service"
-      "wireplumber.service"
-    ];
-    restartIfChanged = false;
-    serviceConfig = {
-      Type = "exec";
-      ExecStart = lib.getExe pkgs.login-sound;
-    };
-  };
 
   # Keep the S/PDIF sink always running so the Polk soundbar never loses clock lock.
   # Without this, PipeWire suspends the node when idle, the S/PDIF transmitter stops
