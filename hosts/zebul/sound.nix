@@ -7,7 +7,7 @@ let
   login-chime = pkgs.login-chime.override {
     card = "Audio";
     device = 2;
-    controls = [ "name='PCM Playback Switch',index=2" ];
+    controls = [ "name=PCM Playback Switch,index=2" ];
     volume = 0.71;
     output = "alsa_output.usb-Generic_USB_Audio-00.HiFi__SPDIF__sink";
   };
@@ -64,10 +64,8 @@ in
   # As the MSI's USB audio comes up, around when greetd starts, login-chime (packages/login-chime)
   # plays the login chime on the S/PDIF output, straight to ALSA. The chime opens with an oboe's A
   # alone, which is what the Polk swallows while it locks on; the bassoons come in after that,
-  # heard whole. login-chime.session hands the S/PDIF output over to the session: its WirePlumber
-  # waits for the chime to be done, and the output starts again at login, so the Polk locks on
+  # heard whole. With login-chime.session, the output starts again at login, so the Polk locks on
   # before anything in the session plays.
-  systemd.packages = [ login-chime ];
   services.udev.packages = [ login-chime ];
   users.users.philip.packages = [ login-chime.session ];
 

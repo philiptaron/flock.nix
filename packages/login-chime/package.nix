@@ -7,35 +7,30 @@
 # breath. It is quiet: 14 dB below full scale at its loudest, before its volume.
 #
 # `login-chime` is a template: only `login-chime.override`, told what to play on, gives the
-# package. That goes in systemd.packages and services.udev.packages. Its udev rule,
-# 90-login-chime.rules, has the card's device unit want login-chime.service, so the chime plays
-# when the card first appears. The service runs as root and plays straight to ALSA, with aplay,
-# since no sound server has the card yet. A login partway through doesn't cut it off: the stream
-# stays open while the device's ACLs move to the session. If the PCM device is already open, the
-# chime doesn't play.
+# package. That goes in services.udev.packages. Its udev rule, 90-login-chime.rules, plays the
+# chime with aplay, straight to ALSA, as the card is added. udev holds back the event that marks
+# the card initialized until it's done, so a sound server leaves the card alone while it plays: a
+# session's WirePlumber, at a login partway through, sets the card up once the chime is done.
 #
-# `login-chime.session` goes in the packages of those who log in. Their WirePlumber, with
-# wireplumber.conf, waits for the chime to be done before it sets up the sound cards, in case of a
-# login before the chime is, since it would find the PCM device busy. Then
+# `login-chime.session` goes in the packages of those who log in. Its
 # login-chime-start-output.service, wanted by graphical-session.target, starts the output with
 # `login-chime.silence`: it stopped with the chime, and would stay suspended until something played,
 # the receiver swallowing the start of that while it locked on again.
 #
-# What it plays on, and how, is set with `login-chime.override`, and filled into the units and the
-# rule here:
+# What it plays on, and how, is set with `login-chime.override`, and filled into the rule and the
+# unit here:
 #
 # - card, device: the ALSA card, by its id, and its PCM device, that the chime plays on. The card
 #   has to be given.
-# - controls: ALSA controls on the card to switch on first, as amixer cset takes them, such as
-#   those the card's UCM files switch on for that device, since no sound server has set the card
-#   up yet.
+# - controls: ALSA controls on the card to switch on first, as amixer cset takes them but without
+#   quotes, such as those the card's UCM files switch on for that device, since no sound server has
+#   set the card up yet.
 # - volume: the chime's volume, as wpctl takes it, as it would be in the session.
 # - output: the node.name of the PipeWire output the session starts, rather than the default one.
 {
   alsa-utils,
   bashNonInteractive,
   coreutils,
-  gnugrep,
   jq,
   lib,
   makeWrapper,
@@ -57,12 +52,11 @@
       output ? null,
     }:
     assert card != null || throw "login-chime: give `.override` the card to play on";
+    # udev quotes the controls in single quotes.
+    assert
+      lib.all (control: !lib.hasInfix "'" control) controls
+      || throw "login-chime: give the controls without quotes";
 
-    let
-      # A control, quoted for a unit's ExecStartPre=, with systemd's specifiers escaped.
-      quote = control: builtins.replaceStrings [ "%" ] [ "%%" ] (builtins.toJSON control);
-      amixer = lib.getExe' alsa-utils "amixer";
-    in
     stdenvNoCC.mkDerivation (finalAttrs: {
       pname = "login-chime";
       version = "0";
@@ -73,9 +67,7 @@
           ./90-login-chime.rules
           ./chime.py
           ./login-chime-start-output.service
-          ./login-chime.service
           ./start-output.sh
-          ./wireplumber.conf
         ];
       };
 
@@ -104,9 +96,9 @@
         runHook postCheck
       '';
 
-      # The ExecStartPre= lines for the unit's @controls@.
+      # The RUN+= lines for the rule's @controls@.
       controls = lib.concatMapStringsSep "\n" (
-        control: "ExecStartPre=${amixer} -q -c ${card} cset ${quote control} on"
+        control: "RUN+=\"${lib.getExe' alsa-utils "amixer"} -q -c ${card} cset '${control}' on\""
       ) controls;
 
       installPhase = ''
@@ -122,16 +114,13 @@
             ]
           } \
           --set SILENCE ${finalAttrs.passthru.silence}
-        mkdir -p $out/lib/systemd/system $out/lib/udev/rules.d
-        substitute login-chime.service $out/lib/systemd/system/login-chime.service \
-          --subst-var-by grep ${lib.getExe' gnugrep "grep"} \
-          --subst-var-by aplay ${lib.getExe' alsa-utils "aplay"} \
-          --subst-var-by card ${card} \
-          --subst-var-by device ${toString device} \
-          --subst-var controls \
-          --subst-var-by chime $out/share/login-chime/chime.wav
+        mkdir -p $out/lib/udev/rules.d
         substitute 90-login-chime.rules $out/lib/udev/rules.d/90-login-chime.rules \
-          --subst-var-by card ${card}
+          --subst-var-by card ${card} \
+          --subst-var controls \
+          --subst-var-by aplay ${lib.getExe' alsa-utils "aplay"} \
+          --subst-var-by device ${toString device} \
+          --subst-var-by chime $out/share/login-chime/chime.wav
         ! grep -rn '@[A-Za-z]*@' $out/lib
         runHook postInstall
       '';
@@ -149,12 +138,7 @@
           installPhase = ''
             runHook preInstall
             units=$out/share/systemd/user
-            mkdir -p $units/wireplumber.service.d $units/graphical-session.target.wants
-            substitute wireplumber.conf $units/wireplumber.service.d/login-chime.conf \
-              --subst-var-by timeout ${lib.getExe' coreutils "timeout"} \
-              --subst-var-by bash ${lib.getExe bashNonInteractive} \
-              --subst-var-by status /proc/asound/${card}/pcm${toString device}p/sub0/status \
-              --subst-var-by sleep ${lib.getExe' coreutils "sleep"}
+            mkdir -p $units/graphical-session.target.wants
             substitute login-chime-start-output.service $units/login-chime-start-output.service \
               --subst-var-by startOutput ${finalAttrs.finalPackage}/libexec/login-chime/start-output \
               --subst-var-by output ${lib.escapeShellArg (if output == null then "" else output)}
