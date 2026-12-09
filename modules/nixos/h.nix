@@ -125,6 +125,8 @@ in
       lib.mapAttrsToList shellFunction cfg.identities
     );
 
+    # Every user's manager starts the timers, but only those who log in have stores: not the
+    # greeter, a system user.
     systemd.user.services.h-store-fetch = {
       description = "Fetch every upstream into the git object stores";
       inherit environment path;
@@ -144,6 +146,7 @@ in
     systemd.user.timers.h-store-fetch = {
       description = "Hourly fetch into the git object stores";
       wantedBy = [ "timers.target" ];
+      unitConfig.ConditionUser = "!@system";
       timerConfig = {
         OnBootSec = "15min";
         OnUnitInactiveSec = "1h";
@@ -170,6 +173,7 @@ in
     systemd.user.timers."h-store-maintain@daily" = {
       description = "Daily maintenance of the git object stores";
       wantedBy = [ "timers.target" ];
+      unitConfig.ConditionUser = "!@system";
       timerConfig = {
         OnCalendar = "daily";
         RandomizedDelaySec = "1h";
@@ -180,6 +184,7 @@ in
     systemd.user.timers."h-store-maintain@weekly" = {
       description = "Weekly maintenance of the git object stores";
       wantedBy = [ "timers.target" ];
+      unitConfig.ConditionUser = "!@system";
       timerConfig = {
         OnCalendar = "weekly";
         RandomizedDelaySec = "1h";
