@@ -11,9 +11,12 @@
     script = "az account get-access-token --output none";
   };
 
+  # Every user's manager starts the timer, but only those who log in have an `az login`: not the
+  # greeter, a system user.
   systemd.user.timers.az-keepalive = {
     description = "Weekly use of the Azure CLI login";
     wantedBy = [ "timers.target" ];
+    unitConfig.ConditionUser = "!@system";
     timerConfig = {
       OnCalendar = "weekly";
       RandomizedDelaySec = "1h";
