@@ -8,7 +8,6 @@ let
     device = 2;
     controls = [ "name=PCM Playback Switch,index=2" ];
     volume = 0.71;
-    output = "alsa_output.usb-Generic_USB_Audio-00.HiFi__SPDIF__sink";
   };
 in
 {

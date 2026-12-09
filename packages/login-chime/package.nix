@@ -12,13 +12,7 @@
 # the card initialized until it's done, so a sound server leaves the card alone while it plays: a
 # session's WirePlumber, at a login partway through, sets the card up once the chime is done.
 #
-# `login-chime.session` goes in the packages of those who log in. Its
-# login-chime-start-output.service, wanted by graphical-session.target, starts the output with
-# `login-chime.silence`: it stopped with the chime, and would stay suspended until something played,
-# the receiver swallowing the start of that while it locked on again.
-#
-# What it plays on, and how, is set with `login-chime.override`, and filled into the rule and the
-# unit here:
+# What it plays on, and how, is set with `login-chime.override`, and filled into the rule here:
 #
 # - card, device: the ALSA card, by its id, and its PCM device, that the chime plays on. The card
 #   has to be given.
@@ -26,18 +20,10 @@
 #   quotes, such as those the card's UCM files switch on for that device, since no sound server has
 #   set the card up yet.
 # - volume: the chime's volume, as wpctl takes it, as it would be in the session.
-# - output: the node.name of the PipeWire output the session starts, rather than the default one.
 {
   alsa-utils,
-  bashNonInteractive,
-  coreutils,
-  jq,
   lib,
-  makeWrapper,
-  pipewire,
   python3,
-  runCommand,
-  shellcheck,
   sox,
   stdenvNoCC,
 }:
@@ -49,7 +35,6 @@
       device ? 0,
       controls ? [ ],
       volume ? 1,
-      output ? null,
     }:
     assert card != null || throw "login-chime: give `.override` the card to play on";
     # udev quotes the controls in single quotes.
@@ -57,7 +42,7 @@
       lib.all (control: !lib.hasInfix "'" control) controls
       || throw "login-chime: give the controls without quotes";
 
-    stdenvNoCC.mkDerivation (finalAttrs: {
+    stdenvNoCC.mkDerivation {
       pname = "login-chime";
       version = "0";
 
@@ -66,17 +51,13 @@
         fileset = lib.fileset.unions [
           ./90-login-chime.rules
           ./chime.py
-          ./login-chime-start-output.service
-          ./start-output.sh
         ];
       };
 
       nativeBuildInputs = [
-        makeWrapper
         (python3.withPackages (ps: [ ps.numpy ]))
         sox
       ];
-      buildInputs = [ bashNonInteractive ];
 
       # wpctl's volumes are on a cubic scale.
       buildPhase = ''
@@ -88,14 +69,6 @@
         runHook postBuild
       '';
 
-      doCheck = true;
-      nativeCheckInputs = [ shellcheck ];
-      checkPhase = ''
-        runHook preCheck
-        shellcheck start-output.sh
-        runHook postCheck
-      '';
-
       # The RUN+= lines for the rule's @controls@.
       controls = lib.concatMapStringsSep "\n" (
         control: "RUN+=\"${lib.getExe' alsa-utils "amixer"} -q -c ${card} cset '${control}' on\""
@@ -104,16 +77,6 @@
       installPhase = ''
         runHook preInstall
         install -Dm644 chime.wav $out/share/login-chime/chime.wav
-        install -Dm755 start-output.sh $out/libexec/login-chime/start-output
-        wrapProgram $out/libexec/login-chime/start-output \
-          --prefix PATH : ${
-            lib.makeBinPath [
-              coreutils
-              jq
-              pipewire
-            ]
-          } \
-          --set SILENCE ${finalAttrs.passthru.silence}
         mkdir -p $out/lib/udev/rules.d
         substitute 90-login-chime.rules $out/lib/udev/rules.d/90-login-chime.rules \
           --subst-var-by card ${card} \
@@ -125,34 +88,10 @@
         runHook postInstall
       '';
 
-      passthru = {
-        # A tenth of a second of silence.
-        silence = runCommand "silence.wav" { nativeBuildInputs = [ sox ]; } ''
-          sox -n -r 48000 -c 2 -b 16 $out trim 0 0.1
-        '';
-
-        session = stdenvNoCC.mkDerivation {
-          pname = "login-chime-session";
-          inherit (finalAttrs) version src;
-
-          installPhase = ''
-            runHook preInstall
-            units=$out/share/systemd/user
-            mkdir -p $units/graphical-session.target.wants
-            substitute login-chime-start-output.service $units/login-chime-start-output.service \
-              --subst-var-by startOutput ${finalAttrs.finalPackage}/libexec/login-chime/start-output \
-              --subst-var-by output ${lib.escapeShellArg (if output == null then "" else output)}
-            ln -s ../login-chime-start-output.service $units/graphical-session.target.wants/
-            ! grep -rn '@[A-Za-z]*@' $units
-            runHook postInstall
-          '';
-        };
-      };
-
       meta = {
         description = "Play the login chime as the sound card comes up";
         platforms = lib.platforms.linux;
       };
-    })
+    }
   );
 }
