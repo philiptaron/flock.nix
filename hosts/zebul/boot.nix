@@ -37,8 +37,15 @@
   # only needs the NVMe driver plus what systemd itself requires. The NixOS
   # default list pulls in AHCI and the USB stack, which made the initrd wait
   # ~3.7s for udevd to finish enumerating slow USB devices (webcam, USB audio)
-  # and probing ten empty SATA ports before it could switch root. Those now
-  # enumerate after switch-root, in parallel with the rest of userspace.
+  # and probing ten empty SATA ports before it could switch root.
+  #
+  # The USB host controllers' drivers are here, though, and nothing that binds
+  # to a USB device. The kernel enumerates each hub's ports in its own work
+  # queue, so USB enumeration starts about 1.8s sooner, in the initrd, without
+  # holding up switch-root. Drivers for the devices themselves (usbhid,
+  # snd-usb-audio, uvcvideo) wait for stage 2: loading one in the initrd would
+  # have udevd wait on a hub that's still enumerating, as before. That puts the
+  # S/PDIF output's card (sound.nix) up sooner.
   #
   # Trade-off: no USB keyboard in the initrd emergency shell. Older generations
   # in the Limine menu still carry USB-capable initrds if that's ever needed.
@@ -47,6 +54,8 @@
     "autofs4" # systemd's automount support
     "efivarfs"
     "nvme"
+    "xhci_pci" # the CPU's USB controllers
+    "xhci_pci_prom21" # the 600-series chipset's USB controllers
   ];
 
   # Preload ext4 rather than letting the kernel usermode-helper modprobe it
