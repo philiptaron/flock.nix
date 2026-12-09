@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 9 Dec 2026 11:52:13 -0800
+Subject: [PATCH] server: Don't start the daemon for system users
+
+A display manager's greeter runs as a system user, and on systems
+that enable oo7-daemon.service for every user, as NixOS does, the
+greeter's user manager starts a Secret Service that has no secrets to
+keep. Condition the unit on a user who isn't a system user.
+---
+ server/data/oo7-daemon.service.in | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/server/data/oo7-daemon.service.in b/server/data/oo7-daemon.service.in
+index d1e0e3d595d546..d638538f5eacf3 100644
+--- a/server/data/oo7-daemon.service.in
++++ b/server/data/oo7-daemon.service.in
+@@ -1,5 +1,6 @@
+ [Unit]
+ Description=Secret service (oo7 implementation)
++ConditionUser=!@system
+ 
+ [Service]
+ Type=dbus
