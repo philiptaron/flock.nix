@@ -96,9 +96,6 @@
     # For a while: log when each module's init starts and how long it takes, to see what holds back
     # the S/PDIF device's snd-usb-audio probe at boot.
     "initcall_debug"
-    # For one boot: no Bluetooth, to see whether the MediaTek firmware download on the same USB
-    # controller is what slows the S/PDIF device's enumeration and holds back its driver.
-    "module_blacklist=btusb"
   ];
 
   # No software RAID in this system.
