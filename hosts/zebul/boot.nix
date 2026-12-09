@@ -93,6 +93,9 @@
     "video=DP-1:3840x1600@175"
     "video=DP-2:3840x1600@175"
     "video=DP-3:3840x1600@175"
+    # For one boot: the initrd's systemd at debug level, to see what the root mount waits on for
+    # the ~0.75 s between the root device appearing and the mount starting.
+    "rd.systemd.log_level=debug"
   ];
 
   # No software RAID in this system.
