@@ -93,11 +93,6 @@
     "video=DP-1:3840x1600@175"
     "video=DP-2:3840x1600@175"
     "video=DP-3:3840x1600@175"
-    # For one boot: every module load waits for all async work in the system before it finishes,
-    # unless the module asks for async probing, and from 3.4 s to 4.9 s almost no module finishes.
-    # module.async_probe=1 asks it of every module; initcall_debug logs the init times to compare.
-    "module.async_probe=1"
-    "initcall_debug"
   ];
 
   # No software RAID in this system.
