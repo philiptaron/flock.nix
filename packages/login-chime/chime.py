@@ -3,7 +3,7 @@
 # around the oboe's A: the bass falls A2 to D2, C# rises to D, G falls to F#, and E rises to F#.
 #
 # The oboe's A is there for an S/PDIF receiver to swallow: it's steady from the first sample, and
-# the receiver drops the first half second or so while it locks on. The bassoons come in at 0.7 s,
+# the receiver drops the first half second or so while it locks on. The bassoons come in at 0.66 s,
 # after it has locked.
 #
 # Each voice is built from its harmonics, weighted by a spectral envelope with the instrument's
@@ -16,7 +16,7 @@ import wave
 import numpy as np
 
 rate = 48000
-length = 4.4
+length = 3.15
 t = np.arange(int(rate * length)) / rate
 rng = np.random.default_rng(7)
 
@@ -46,8 +46,8 @@ OBOE = {"formants": [(1100, 0.5, 18), (2900, 0.35, 6)], "tilt": 6, "fundamental"
 BASSOON = {"formants": [(480, 0.45, 20), (1200, 0.4, 8)], "tilt": 7, "fundamental": 0.6}
 
 # When the A7 slurs into D, and over how long; when everything starts to fade, and over how long.
-change, slur = 1.75, 0.07
-end, release = 3.05, 1.1
+change, slur = 1.45, 0.07
+end, release = 2.35, 0.8
 
 
 def envelope(start, attack, release_at):
@@ -75,15 +75,15 @@ def voice(instrument, notes, env, vibrato):
     return (out + breath) * env
 
 
-oboe = voice(OBOE, ("A4", "A4"), envelope(0, 0.02, end), (0.004, 5.0, 0.4))
+oboe = voice(OBOE, ("A4", "A4"), envelope(0, 0.02, end), (0.004, 5.0, 0.35))
 # The oboe steps back a little as the bassoons come in.
-oboe *= 1 - 0.25 * smoothstep((t - 0.7) / 0.3)
-bass = voice(BASSOON, ("A2", "D2"), envelope(0.70, 0.09, end + 0.1), (0.002, 4.6, 1.2))
-seventh = voice(BASSOON, ("G3", "F#3"), envelope(0.74, 0.10, end), (0.003, 4.8, 1.2))
-leading = voice(BASSOON, ("C#4", "D4"), envelope(0.78, 0.10, end), (0.003, 5.1, 1.2))
-tenor = voice(BASSOON, ("E3", "F#3"), envelope(0.72, 0.10, end), (0.003, 4.7, 1.2))
+oboe *= 1 - 0.25 * smoothstep((t - 0.66) / 0.24)
+bass = voice(BASSOON, ("A2", "D2"), envelope(0.66, 0.08, end + 0.07), (0.002, 4.6, 1.0))
+seventh = voice(BASSOON, ("G3", "F#3"), envelope(0.695, 0.085, end), (0.003, 4.8, 1.0))
+leading = voice(BASSOON, ("C#4", "D4"), envelope(0.73, 0.085, end), (0.003, 5.1, 1.0))
+tenor = voice(BASSOON, ("E3", "F#3"), envelope(0.68, 0.085, end), (0.003, 4.7, 1.0))
 # The resolution swells a little.
-swell = 0.85 + 0.15 * smoothstep((t - change) / 0.3)
+swell = 0.85 + 0.15 * smoothstep((t - change) / 0.24)
 chime = 0.30 * oboe + swell * (0.34 * bass + 0.20 * tenor + 0.22 * seventh + 0.20 * leading)
 chime *= 0.9 / np.max(np.abs(chime))
 

@@ -91,7 +91,7 @@
         runHook preBuild
         python3 -P chime.py dry.wav
         sox -R dry.wav -r 48000 -c 2 -b 16 chime.wav lowpass 5000 remix 1 1 \
-          reverb 45 50 85 100 25 pad 0 0.4 gain -n -14 \
+          gain -3 reverb 45 50 85 100 25 pad 0 0.25 gain -n -14 \
           vol ${builtins.toJSON (volume * volume * volume)} dither
         runHook postBuild
       '';
