@@ -25,6 +25,15 @@
       patch = ./0001-usb-audio-skip-iface-setup-x670e-carbon.patch;
     }
 
+    # The same MSI USB audio device takes 0.8 s to answer each request for its configuration
+    # descriptor, whatever its length, and the kernel asks twice, for the header and then the whole
+    # thing: 1.7 s before the card that feeds the Polk can even start probing. A USB quirk asks once,
+    # for 4096 bytes. From the usb-one-config-request-x670e-carbon-7.3.8 branch of the Linux h clone.
+    {
+      name = "USB: core: Fetch the whole configuration in one request when slow";
+      patch = ./0001-USB-core-Fetch-the-whole-configuration-in-one-reques.patch;
+    }
+
     # Build Terminus 8x16 into the kernel, and draw the console in it from the kernel's first line
     # on. setfont can't do that: the console starts in a built-in font until systemd-vconsole-setup
     # runs, and fbcon goes back to a built-in font whenever it moves to a new framebuffer, as when

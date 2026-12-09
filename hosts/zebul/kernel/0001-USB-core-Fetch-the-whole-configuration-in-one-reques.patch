@@ -1,0 +1,113 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 9 Dec 2026 13:27:50 -0800
+Subject: [PATCH] USB: core: Fetch the whole configuration in one request when
+ slow
+
+The Realtek ALC4080 USB audio on the MSI MPG X670E Carbon WiFi (USB ID
+0db0:d6e7) takes 0.8 to 0.9 s to answer each GET_DESCRIPTOR request for
+its configuration, whatever the length asked for: 790 ms for the 9-byte
+header, 890 ms for all 3619 bytes. Other requests take a few
+milliseconds. usb_get_configuration() asks twice, for the header and
+then for wTotalLength, so enumeration takes 1.7 s on every boot.
+
+Add USB_QUIRK_ONE_CONFIG_REQ, which asks for 4096 bytes in the first
+request, so that the existing skip-second-read path takes the whole
+configuration from it, and set it for this device. Asked for 4096
+bytes, the device returns all 3619, identical to the two-request
+result. As 3619 is not a multiple of the 64-byte packet size, the
+reply ends in a short packet and needs no zero-length packet.
+
+Tested on 7.3.8: the device's strings are now read 0.89 s after it is
+found, down from 1.64 s, and its descriptors in sysfs and the audio
+card it drives are unchanged.
+---
+ Documentation/admin-guide/kernel-parameters.txt |  4 ++++
+ drivers/usb/core/config.c                       | 10 ++++++++--
+ drivers/usb/core/quirks.c                       |  6 ++++++
+ include/linux/usb/quirks.h                      |  6 ++++++
+ 4 files changed, 24 insertions(+), 2 deletions(-)
+
+diff --git a/Documentation/admin-guide/kernel-parameters.txt b/Documentation/admin-guide/kernel-parameters.txt
+index b92d84e33b551a..437ab151abe4c2 100644
+--- a/Documentation/admin-guide/kernel-parameters.txt
++++ b/Documentation/admin-guide/kernel-parameters.txt
+@@ -8218,6 +8218,10 @@ Kernel parameters
+ 					9-bytes configuration descriptor request.
+ 					Ask for 255-bytes request instead to mirror
+ 					Windows' behavior);
++				s = USB_QUIRK_ONE_CONFIG_REQ (Device is slow
++					to answer each configuration descriptor
++					request; fetch the whole configuration
++					with one 4096-byte request);
+ 			Example: quirks=0781:5580:bk,0a5c:5834:gij
+ 
+ 	usbhid.mousepoll=
+diff --git a/drivers/usb/core/config.c b/drivers/usb/core/config.c
+index 0e79b7f8a73de9..b6ece804d80b7c 100644
+--- a/drivers/usb/core/config.c
++++ b/drivers/usb/core/config.c
+@@ -904,6 +904,8 @@ void usb_destroy_configuration(struct usb_device *dev)
+  * hub-only!! ... and only in reset path, or usb_new_device()
+  * (used by real hubs and virtual root hubs)
+  */
++#define USB_ONE_CONFIG_REQ_SIZE	4096
++
+ int usb_get_configuration(struct usb_device *dev)
+ {
+ 	struct device *ddev = &dev->dev;
+@@ -918,9 +920,13 @@ int usb_get_configuration(struct usb_device *dev)
+ 	 * We usually start by grabbing the first 9-bytes descriptor so we know
+ 	 * how long the whole configuration is. Some devices with quirky
+ 	 * firmware will fail enumeration, so if the quirk is set, use 255 instead,
+-	 * mirroring the behavior of Windows.
++	 * mirroring the behavior of Windows. Devices that take a long time to
++	 * answer each request get one large request instead, so that a single
++	 * request returns the whole configuration.
+ 	 */
+-	if (dev->quirks & USB_QUIRK_WINDOWS_CONFIG_REQ_SIZE)
++	if (dev->quirks & USB_QUIRK_ONE_CONFIG_REQ)
++		usb_config_req_size = USB_ONE_CONFIG_REQ_SIZE;
++	else if (dev->quirks & USB_QUIRK_WINDOWS_CONFIG_REQ_SIZE)
+ 		usb_config_req_size = 255;
+ 	else
+ 		usb_config_req_size = USB_DT_CONFIG_SIZE;
+diff --git a/drivers/usb/core/quirks.c b/drivers/usb/core/quirks.c
+index a4bcbe9c913cf5..cf2f97cb1c6a58 100644
+--- a/drivers/usb/core/quirks.c
++++ b/drivers/usb/core/quirks.c
+@@ -146,6 +146,9 @@ static int quirks_param_set(const char *value, const struct kernel_param *kp)
+ 			case 'r':
+ 				flags |= USB_QUIRK_WINDOWS_CONFIG_REQ_SIZE;
+ 				break;
++			case 's':
++				flags |= USB_QUIRK_ONE_CONFIG_REQ;
++				break;
+ 			/* Ignore unrecognized flag characters */
+ 			}
+ 		}
+@@ -469,6 +472,9 @@ static const struct usb_device_id usb_quirk_list[] = {
+ 	{ USB_DEVICE(0x0c45, 0x7056), .driver_info =
+ 			USB_QUIRK_IGNORE_REMOTE_WAKEUP },
+ 
++	/* MSI X670E Carbon onboard USB Audio: ~0.8 s per config descriptor request */
++	{ USB_DEVICE(0x0db0, 0xd6e7), .driver_info = USB_QUIRK_ONE_CONFIG_REQ },
++
+ 	/* Elgato 4K X - BOS descriptor fetch hangs at SuperSpeed Plus */
+ 	{ USB_DEVICE(0x0fd9, 0x009b), .driver_info = USB_QUIRK_NO_BOS },
+ 
+diff --git a/include/linux/usb/quirks.h b/include/linux/usb/quirks.h
+index a4043b33c2c2a5..672612fbaeb194 100644
+--- a/include/linux/usb/quirks.h
++++ b/include/linux/usb/quirks.h
+@@ -84,4 +84,10 @@
+ /* Use a 255 bytes config descriptor request mirroring windows behavior */
+ #define USB_QUIRK_WINDOWS_CONFIG_REQ_SIZE	BIT(19)
+ 
++/*
++ * Device is slow to answer every configuration descriptor request, so fetch
++ * the whole configuration with a single large request
++ */
++#define USB_QUIRK_ONE_CONFIG_REQ		BIT(20)
++
+ #endif /* __LINUX_USB_QUIRKS_H */
