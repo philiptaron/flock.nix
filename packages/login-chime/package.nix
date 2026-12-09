@@ -1,7 +1,7 @@
-# The login chime: a double-reed cadence, built by chime.py. An oboe's A, alone from the start,
-# which an S/PDIF receiver swallows while it locks on, then bassoons on an A7 resolving to D. Here
-# it gets a room, and loses anything above where the reeds reach, which is only the hiss of their
-# breath. It is quiet: 14 dB below full scale at its loudest, before its volume, which
+# The login chime: a double-reed cadence, built by chime.py. An oboe's F, alone from the start,
+# which an S/PDIF receiver swallows while it locks on, then bassoons on an F7 resolving to
+# B-flat. Here it gets a room, and loses anything above where the reeds reach, which is only the
+# hiss of their breath. It is quiet: 14 dB below full scale at its loudest, before its volume, which
 # `login-chime.override { volume = ...; }` sets, as wpctl takes it, on a cubic scale.
 #
 # The chime is share/login-chime/chime.wav; what plays it, and when, is the system's to say.
@@ -46,7 +46,7 @@ lib.makeOverridable (
     '';
 
     meta = {
-      description = "A login chime: an oboe's A, then bassoons on an A7 resolving to D";
+      description = "A login chime: an oboe's F, then bassoons on an F7 resolving to B-flat";
       platforms = lib.platforms.all;
     };
   }

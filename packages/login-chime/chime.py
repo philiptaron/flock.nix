@@ -1,8 +1,9 @@
-# The login chime: a small double-reed cadence. An oboe sounds A4, the orchestra's tuning A, alone
-# from the very start, then bassoons come in beneath it on an A7 chord and resolve to D major,
-# around the oboe's A: the bass falls A2 to D2, C# rises to D, G falls to F#, and E rises to F#.
+# The login chime: a small double-reed cadence. An oboe sounds F4 alone from the very start, then
+# bassoons come in beneath it on an F7 chord and resolve to B-flat major, around the oboe's F: the
+# bass falls F2 to B-flat1, the bassoon's lowest note, A rises to B-flat, E-flat falls to D, and C
+# rises to D.
 #
-# The oboe's A is there for an S/PDIF receiver to swallow: it's steady from the first sample, and
+# The oboe's F is there for an S/PDIF receiver to swallow: it's steady from the first sample, and
 # the receiver drops the first half second or so while it locks on. The bassoons come in at 0.66 s,
 # after it has locked.
 #
@@ -22,8 +23,8 @@ rng = np.random.default_rng(7)
 
 
 def hz(note):
-    steps = {"C": -9, "C#": -8, "D": -7, "D#": -6, "E": -5, "F": -4, "F#": -3, "G": -2,
-             "G#": -1, "A": 0, "A#": 1, "B": 2}
+    steps = {"C": -9, "C#": -8, "D": -7, "Eb": -6, "E": -5, "F": -4, "F#": -3, "G": -2,
+             "G#": -1, "A": 0, "Bb": 1, "B": 2}
     return 440.0 * 2 ** ((steps[note[:-1]] + 12 * (int(note[-1]) - 4)) / 12)
 
 
@@ -45,7 +46,8 @@ def amplitude(instrument, freq):
 OBOE = {"formants": [(1100, 0.5, 18), (2900, 0.35, 6)], "tilt": 6, "fundamental": 1.0}
 BASSOON = {"formants": [(480, 0.45, 20), (1200, 0.4, 8)], "tilt": 7, "fundamental": 0.6}
 
-# When the A7 slurs into D, and over how long; when everything starts to fade, and over how long.
+# When the F7 slurs into B-flat, and over how long; when everything starts to fade, and over how
+# long.
 change, slur = 1.45, 0.07
 end, release = 2.35, 0.8
 
@@ -75,13 +77,13 @@ def voice(instrument, notes, env, vibrato):
     return (out + breath) * env
 
 
-oboe = voice(OBOE, ("A4", "A4"), envelope(0, 0.02, end), (0.004, 5.0, 0.35))
+oboe = voice(OBOE, ("F4", "F4"), envelope(0, 0.02, end), (0.004, 5.0, 0.35))
 # The oboe steps back a little as the bassoons come in.
 oboe *= 1 - 0.25 * smoothstep((t - 0.66) / 0.24)
-bass = voice(BASSOON, ("A2", "D2"), envelope(0.66, 0.08, end + 0.07), (0.002, 4.6, 1.0))
-seventh = voice(BASSOON, ("G3", "F#3"), envelope(0.695, 0.085, end), (0.003, 4.8, 1.0))
-leading = voice(BASSOON, ("C#4", "D4"), envelope(0.73, 0.085, end), (0.003, 5.1, 1.0))
-tenor = voice(BASSOON, ("E3", "F#3"), envelope(0.68, 0.085, end), (0.003, 4.7, 1.0))
+bass = voice(BASSOON, ("F2", "Bb1"), envelope(0.66, 0.08, end + 0.07), (0.002, 4.6, 1.0))
+seventh = voice(BASSOON, ("Eb3", "D3"), envelope(0.695, 0.085, end), (0.003, 4.8, 1.0))
+leading = voice(BASSOON, ("A3", "Bb3"), envelope(0.73, 0.085, end), (0.003, 5.1, 1.0))
+tenor = voice(BASSOON, ("C3", "D3"), envelope(0.68, 0.085, end), (0.003, 4.7, 1.0))
 # The resolution swells a little.
 swell = 0.85 + 0.15 * smoothstep((t - change) / 0.24)
 chime = 0.30 * oboe + swell * (0.34 * bass + 0.20 * tenor + 0.22 * seventh + 0.20 * leading)

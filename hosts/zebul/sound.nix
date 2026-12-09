@@ -59,7 +59,7 @@ in
   # (packages/login-chime) plays on the S/PDIF output, straight to ALSA, from udev, as the card's
   # control device, the last of its devices, is added. The S/PDIF switch goes on first, as the UCM
   # files switch it on, since no sound server has set the card up yet. The chime opens with an
-  # oboe's A alone, which is what the Polk swallows while it locks on; the bassoons come in after
+  # oboe's F alone, which is what the Polk swallows while it locks on; the bassoons come in after
   # that, heard whole.
   #
   # Until the chime is done, udev holds back the card's own event that marks it initialized,
