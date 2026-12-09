@@ -1,9 +1,5 @@
-# The login chime: a double-reed cadence, built by chime.py. An oboe's F, alone from the start,
-# which an S/PDIF receiver swallows while it locks on, then bassoons on an F7 resolving to
-# B-flat. Here it gets a room, and loses anything above where the reeds reach, which is only the
-# hiss of their breath. It is quiet: 14 dB below full scale at its loudest.
-#
-# The chime is share/login-chime/chime.wav; what plays it, and when, is the system's to say.
+# The login chime: a double-reed cadence. An oboe's F alone, then bassoons on an F7 resolving to
+# B-flat, in a small room, 14 dB below full scale at its loudest.
 {
   lib,
   python3,
