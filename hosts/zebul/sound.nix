@@ -61,13 +61,14 @@ in
     ];
   });
 
-  # When greetd starts, the greeter plays the login chime (packages/login-chime) on the S/PDIF
-  # output, straight to ALSA. The chime opens with an oboe's A alone, which is what the Polk
-  # swallows while it locks on; the bassoons come in after that, heard whole. login-chime.session
-  # hands the S/PDIF output over to the session: its WirePlumber waits for the chime to be done,
-  # and the output starts again at login, so the Polk locks on before anything in the session
-  # plays.
-  users.users.greeter.packages = [ login-chime ];
+  # As the MSI's USB audio comes up, around when greetd starts, login-chime (packages/login-chime)
+  # plays the login chime on the S/PDIF output, straight to ALSA. The chime opens with an oboe's A
+  # alone, which is what the Polk swallows while it locks on; the bassoons come in after that,
+  # heard whole. login-chime.session hands the S/PDIF output over to the session: its WirePlumber
+  # waits for the chime to be done, and the output starts again at login, so the Polk locks on
+  # before anything in the session plays.
+  systemd.packages = [ login-chime ];
+  services.udev.packages = [ login-chime ];
   users.users.philip.packages = [ login-chime.session ];
 
   # Keep the S/PDIF sink always running so the Polk soundbar never loses clock lock.
