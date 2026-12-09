@@ -2,8 +2,7 @@
 
 let
   # The login chime plays on the S/PDIF output, PCM device 2 of the MSI's USB audio, switched on as
-  # the UCM files switch it on, at the volume used in the session. At login, the session starts the
-  # S/PDIF output again.
+  # the UCM files switch it on, at the volume used in the session.
   login-chime = pkgs.login-chime.override {
     card = "Audio";
     device = 2;
@@ -64,14 +63,15 @@ in
   # As the MSI's USB audio comes up, around when greetd starts, login-chime (packages/login-chime)
   # plays the login chime on the S/PDIF output, straight to ALSA. The chime opens with an oboe's A
   # alone, which is what the Polk swallows while it locks on; the bassoons come in after that,
-  # heard whole. With login-chime.session, the output starts again at login, so the Polk locks on
-  # before anything in the session plays.
+  # heard whole.
   services.udev.packages = [ login-chime ];
-  users.users.philip.packages = [ login-chime.session ];
 
   # Keep the S/PDIF sink always running so the Polk soundbar never loses clock lock.
   # Without this, PipeWire suspends the node when idle, the S/PDIF transmitter stops
-  # sending valid frames, and the soundbar fails to re-acquire sync.
+  # sending valid frames, and the soundbar fails to re-acquire sync. It also starts running as
+  # soon as WirePlumber sets it up, rather than when something first plays: the login chime's
+  # signal stops with it, and the Polk would swallow the start of that first sound while it locked
+  # on again.
   environment.etc."wireplumber/wireplumber.conf.d/51-spdif-no-suspend.conf".text = ''
     monitor.alsa.rules = [
       {
@@ -83,6 +83,7 @@ in
         actions = {
           update-props = {
             session.suspend-timeout-seconds = 0
+            node.always-process = true
           }
         }
       }
