@@ -1,8 +1,6 @@
 { lib, pkgs, ... }:
 
 let
-  # At the volume used in the session.
-  login-chime = pkgs.login-chime.override { volume = 0.71; };
   amixer = lib.getExe' pkgs.alsa-utils "amixer";
   aplay = lib.getExe' pkgs.alsa-utils "aplay";
 in
@@ -69,7 +67,7 @@ in
   services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="sound", KERNEL=="controlC*", ATTRS{id}=="Audio", \
       RUN+="${amixer} -q -c Audio cset 'name=PCM Playback Switch,index=2' on", \
-      RUN+="${aplay} -q -D hw:CARD=Audio,DEV=2 ${login-chime}/share/login-chime/chime.wav"
+      RUN+="${aplay} -q -D hw:CARD=Audio,DEV=2 ${pkgs.login-chime}/share/login-chime/chime.wav"
   '';
 
   # Keep the S/PDIF sink always running so the Polk soundbar never loses clock lock.
