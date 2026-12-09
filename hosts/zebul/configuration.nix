@@ -30,6 +30,7 @@
     ../../modules/nixos/userborn.nix
     ../../modules/nixos/wayshot.nix
     ../../modules/nixos/yubikey
+    ../../modules/nixos/zoom.nix
 
     # Zebul-specific modules
     ./azure.nix

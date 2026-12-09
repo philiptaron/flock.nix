@@ -101,11 +101,6 @@
   # Claude Code runs `wl-paste` to paste images.
   # https://github.com/bugaevc/wl-clipboard
   wl-clipboard,
-
-  # Zoom is a cloud-based video communications platform that enables virtual meetings, webinars,
-  # messaging, and collaboration across devices.
-  # https://zoom.us/
-  zoom-us,
 }@args:
 
 builtins.attrValues args
