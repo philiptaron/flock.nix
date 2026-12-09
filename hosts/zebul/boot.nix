@@ -93,6 +93,9 @@
     "video=DP-1:3840x1600@175"
     "video=DP-2:3840x1600@175"
     "video=DP-3:3840x1600@175"
+    # For a while: log when each module's init starts and how long it takes, to see what holds back
+    # the S/PDIF device's snd-usb-audio probe at boot.
+    "initcall_debug"
   ];
 
   # No software RAID in this system.
