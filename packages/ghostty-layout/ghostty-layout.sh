@@ -95,15 +95,27 @@ layout_pane() {
 
 # Attach to the zmx session on the host, made in ~/<dir> if it's new. When ssh fails, the connection
 # dropped or never came up, so offer to connect again rather than close.
+#
+# The session's shell keeps the SSH_AUTH_SOCK it started with, but each connection forwards the
+# agent to a socket of its own that goes away with it. So the session is given a link,
+# $XDG_RUNTIME_DIR/zmx-agent/<session>, as its SSH_AUTH_SOCK, and each connection to it points the
+# link at its own socket. Commands that are already running in the session reach the new agent too.
 pane() {
-  local host=$1 dir=$2 session=$3 status
+  local host=$1 dir=$2 session=$3 status agent remote
   check_word host "$host"
   check_word directory "$dir"
   check_word session "$session"
 
+  # $agent is expanded on the host; check_word keeps $session free of anything that needs quoting.
+  agent="\${XDG_RUNTIME_DIR:-\$HOME/.ssh}/zmx-agent/$session"
+  remote="if [ -S \"\$SSH_AUTH_SOCK\" ]; then"
+  remote+=" mkdir -p -m 700 \"\${XDG_RUNTIME_DIR:-\$HOME/.ssh}/zmx-agent\""
+  remote+=" && ln -sfn \"\$SSH_AUTH_SOCK\" \"$agent\" && export SSH_AUTH_SOCK=\"$agent\"; fi"
+  remote+="; cd ~/$dir && exec zmx attach $session"
+
   while true; do
     status=0
-    ssh -t "$host" "cd ~/$dir && exec zmx attach $session" || status=$?
+    ssh -t "$host" "$remote" || status=$?
     ((status != 0)) || exit 0
     printf '\n[ssh to %s exited with %d; Enter connects again, Ctrl-D closes]\n' "$host" "$status"
     read -r || exit 0
