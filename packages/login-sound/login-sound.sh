@@ -1,8 +1,9 @@
-# login-sound starts the default output with a tone, listens for it on a microphone (the webcam's,
-# or the first source whose description matches the pattern given), and says how long after the
-# output's stream started the tone was first heard. For an output to an S/PDIF receiver, that is how
-# long the receiver took to lock on to the signal and unmute. Then it plays the sound theme's login
-# sound, which the receiver, locked by then, plays whole.
+# login-sound starts the default output with the login chime, listens for it on a microphone (the
+# webcam's, or the first source whose description matches the pattern given), and says how long
+# after the output's stream started the chime was first heard. For an output to an S/PDIF receiver,
+# that is how long the receiver took to lock on to the signal and unmute. The chime starts with an
+# oboe's A alone, which the receiver swallows while it locks on; it is what's listened for. The
+# rest of the chime comes in after the receiver has locked on, so it is heard whole.
 #
 # It times only an output whose stream it starts, one still suspended, as the output is at login:
 # if something else started it first, there is no lock to time.
@@ -11,9 +12,9 @@
 # PCM's status under /proc/asound, the output's and the microphone's alike, so a moment in the
 # recording is placed against the output's start to within a PipeWire quantum or so.
 #
-# $TONE and $LOGIN_SOUND come from package.nix.
+# $CHIME comes from package.nix.
 pattern=${1:-C920}
-# How far above the background the tone has to be heard, in dB.
+# How far above the background the chime has to be heard, in dB.
 margin=10
 # PipeWire may start with the session, and WirePlumber takes a few seconds after that to set up the
 # sound cards, so it looks for the output and the microphone for up to $wait seconds. The output is
@@ -42,7 +43,7 @@ while :; do
   if [[ -n $sink && -n $source ]] || ((SECONDS >= deadline)); then
     break
   fi
-  sleep 0.25
+  sleep 0.05
 done
 if [[ -z $sink ]]; then
   echo "login-sound: no default output after ${wait}s" >&2
@@ -51,13 +52,12 @@ fi
 IFS=$'\t' read -r sink_name sink_state sink_card sink_path <<<"$sink"
 if [[ $sink_state != suspended ]]; then
   echo "The output, $sink_name, was already $sink_state, so there's no lock to time."
-  pw-play --target "$sink_name" "$LOGIN_SOUND"
+  pw-play --target "$sink_name" "$CHIME"
   exit 0
 fi
 if [[ -z $source ]]; then
-  echo "No microphone matches \"$pattern\" after ${wait}s, so the tone isn't timed."
-  pw-play --target "$sink_name" "$TONE"
-  pw-play --target "$sink_name" "$LOGIN_SOUND"
+  echo "No microphone matches \"$pattern\" after ${wait}s, so the chime isn't timed."
+  pw-play --target "$sink_name" "$CHIME"
   exit 0
 fi
 IFS=$'\t' read -r source_name source_card source_path <<<"$source"
@@ -80,27 +80,29 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 pw-record --target "$source_name" --rate 48000 --channels 1 "$tmp/heard.wav" &
 recorder=$!
-# The background, heard before the tone.
-sleep 0.6
-pw-play --target "$sink_name" "$TONE"
-sleep 0.3
+# The background, heard before the chime. The microphone's stream starts about 90 ms after the
+# recorder does, which leaves the rest of this for the background.
+sleep 0.25
+pw-play --target "$sink_name" "$CHIME"
 heard_from=$(trigger "$source_card" "$source_path" c)
 played_from=$(trigger "$sink_card" "$sink_path" p)
 kill -INT "$recorder"
 wait "$recorder" || true
 if [[ -z $heard_from || -z $played_from ]]; then
   echo "When the streams of $sink_name and $source_name started isn't known," \
-    "so the tone isn't timed."
-  pw-play --target "$sink_name" "$LOGIN_SOUND"
+    "so the chime wasn't timed."
   exit 0
 fi
 # How far into the recording the output started, in seconds.
 offset=$(awk -v played="$played_from" -v heard="$heard_from" 'BEGIN { print played - heard }')
 
-# Every 10 ms of what was heard, through a band around the tone's 440 Hz: the background is the
-# loudest of them before the output started, and the tone is first heard in the first after that
-# which is $margin dB louder. How loud it was is its loudest 10 ms.
-result=$(sox "$tmp/heard.wav" -t dat - sinc 380-500 | awk -v offset="$offset" -v margin="$margin" '
+# Every 10 ms of what was heard, through a band around the oboe's 440 Hz: the background is the
+# loudest of them before the output started, and the chime is first heard in the first after that
+# which is $margin dB louder. How loud the oboe was is its loudest 10 ms before the bassoons come
+# in, $alone seconds into the chime.
+alone=0.7
+result=$(sox "$tmp/heard.wav" -t dat - sinc 380-500 | awk -v offset="$offset" -v margin="$margin" \
+  -v alone="$alone" '
   NR > 2 { w = int($1 / 0.01); sum[w] += $2 * $2; count[w]++ }
   END {
     start = int(offset / 0.01)
@@ -111,22 +113,21 @@ result=$(sox "$tmp/heard.wav" -t dat - sinc 380-500 | awk -v offset="$offset" -v
     for (w = start; w in count; w++) {
       level = sqrt(sum[w] / count[w])
       if (onset == "" && level > background * 10 ^ (margin / 20)) onset = w
-      if (onset != "" && level > loudest) loudest = level
+      if (onset != "" && (w < start + alone / 0.01 || w == onset) && level > loudest) loudest = level
     }
     if (onset == "") print "none"
     else printf "%d %d\n", (onset * 0.01 - offset) * 1000, 20 * log(loudest / background) / log(10)
   }')
 case $result in
 early)
-  echo "The output started before the microphone heard the background, so the tone isn't timed."
+  echo "The output started before the microphone heard the background, so the chime wasn't timed."
   ;;
 none)
-  echo "The tone was never heard on $source_name: the receiver on $sink_name didn't lock on." >&2
+  echo "The chime was never heard on $source_name: the receiver on $sink_name didn't lock on." >&2
   ;;
 *)
   read -r after loudness <<<"$result"
-  echo "The tone was first heard ${after} ms after $sink_name started," \
-    "peaking ${loudness} dB above the background."
+  echo "The chime was first heard ${after} ms after $sink_name started," \
+    "its oboe peaking ${loudness} dB above the background."
   ;;
 esac
-pw-play --target "$sink_name" "$LOGIN_SOUND"

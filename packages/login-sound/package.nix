@@ -1,25 +1,36 @@
-# `login-sound` starts the default output with a tone, times how long its receiver takes to lock on
-# by listening on the webcam's microphone, and then plays the login sound. See login-sound.sh.
+# `login-sound` starts the default output with the login chime, times how long its receiver takes
+# to lock on by listening on the webcam's microphone, and says so. See login-sound.sh.
 #
-# The tone is 440 Hz for 2.5 seconds, quiet, fading out at the end. A receiver that is still locking
-# on swallows its start, so it starts at full level, past the briefest fade against a click, and
-# what's heard first marks the lock.
+# The chime is a double-reed cadence, built by chime.py: an oboe's A, alone from the start, which
+# the receiver swallows while it locks on and the microphone listens for, then bassoons on an A7
+# resolving to D. Here it gets a room, and loses anything above where the reeds reach, which is
+# only the hiss of their breath. It is quiet: 14 dB below full scale at its loudest.
 {
   coreutils,
   gawk,
   jq,
   lib,
   pipewire,
+  python3,
   runCommand,
-  sound-theme-freedesktop,
   sox,
   writeShellApplication,
 }:
 
 let
-  tone = runCommand "login-sound-tone.wav" { nativeBuildInputs = [ sox ]; } ''
-    sox -n -r 48000 -c 2 -b 16 $out synth 2.5 sine 440 fade q 0.02 2.5 0.8 gain -20
-  '';
+  chime =
+    runCommand "login-chime.wav"
+      {
+        nativeBuildInputs = [
+          (python3.withPackages (ps: [ ps.numpy ]))
+          sox
+        ];
+      }
+      ''
+        python3 -P ${./chime.py} dry.wav
+        sox dry.wav -r 48000 -c 2 -b 16 $out lowpass 5000 remix 1 1 \
+          reverb 45 50 85 100 25 pad 0 0.4 gain -n -14 dither
+      '';
 in
 writeShellApplication {
   name = "login-sound";
@@ -30,13 +41,11 @@ writeShellApplication {
     pipewire
     sox
   ];
-  runtimeEnv = {
-    TONE = tone;
-    LOGIN_SOUND = "${sound-theme-freedesktop}/share/sounds/freedesktop/stereo/service-login.oga";
-  };
+  runtimeEnv.CHIME = chime;
   text = builtins.readFile ./login-sound.sh;
+  passthru = { inherit chime; };
   meta = {
-    description = "Time an output's receiver locking on, by ear, then play the login sound";
+    description = "Play the login chime, timing the output's receiver locking on, by ear";
     platforms = lib.platforms.linux;
   };
 }
