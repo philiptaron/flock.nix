@@ -68,8 +68,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "canoe";
-    rev = "d73023cd7a3765f709d22834b38cfd7490d28b96";
-    hash = "sha256-cXEftlnKigAb60hZ6q+98Mq/nd6o5rupwtJdCU60fdI=";
+    rev = "7f73ad4d02434ec74de3b0e524c8987af54d1c6e";
+    hash = "sha256-hIn2lSdkJCo5hNTQ/XG7CKg2jbixUlg5tYZYB03Xh3E=";
   };
 
   cargoHash = "sha256-9yXyrxpK4N9xvTqrxLiALd9Fz/nM00wzUi2iQotDyow=";
