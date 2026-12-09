@@ -2,6 +2,9 @@
 
 let
   amixer = lib.getExe' pkgs.alsa-utils "amixer";
+  # For one boot: aplay's settings and any underruns, in the journal, to see why the chime's first
+  # half-second came out garbled once it started before greetd.
+  systemdCat = lib.getExe' pkgs.systemd "systemd-cat";
 in
 {
   # Zebul audio topology
@@ -66,7 +69,7 @@ in
   services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="sound", KERNEL=="controlC*", ATTRS{id}=="Audio", \
       RUN+="${amixer} -q -c Audio cset 'name=PCM Playback Switch,index=2' on", \
-      RUN+="${lib.getExe pkgs.login-chime} -q -D hw:CARD=Audio,DEV=2"
+      RUN+="${pkgs.runtimeShell} -c '${lib.getExe pkgs.login-chime} -v -D hw:CARD=Audio,DEV=2 2>&1 | ${systemdCat} -t login-chime'"
   '';
 
   # Keep the S/PDIF sink always running so the Polk soundbar never loses clock lock.
