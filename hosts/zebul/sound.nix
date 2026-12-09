@@ -2,7 +2,6 @@
 
 let
   amixer = lib.getExe' pkgs.alsa-utils "amixer";
-  aplay = lib.getExe' pkgs.alsa-utils "aplay";
 in
 {
   # Zebul audio topology
@@ -67,7 +66,7 @@ in
   services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="sound", KERNEL=="controlC*", ATTRS{id}=="Audio", \
       RUN+="${amixer} -q -c Audio cset 'name=PCM Playback Switch,index=2' on", \
-      RUN+="${aplay} -q -D hw:CARD=Audio,DEV=2 ${pkgs.login-chime}/share/login-chime/chime.wav"
+      RUN+="${lib.getExe pkgs.login-chime} -q -D hw:CARD=Audio,DEV=2"
   '';
 
   # Keep the S/PDIF sink always running so the Polk soundbar never loses clock lock.

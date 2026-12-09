@@ -1,7 +1,9 @@
 # The login chime: a double-reed cadence. An oboe's F alone, then bassoons on an F7 resolving to
 # B-flat, in a small room, 14 dB below full scale at its loudest.
 {
+  alsa-utils,
   lib,
+  makeWrapper,
   python3,
   sox,
   stdenvNoCC,
@@ -17,6 +19,7 @@ stdenvNoCC.mkDerivation {
   };
 
   nativeBuildInputs = [
+    makeWrapper
     (python3.withPackages (ps: [ ps.numpy ]))
     sox
   ];
@@ -32,11 +35,14 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
     install -Dm644 chime.wav $out/share/login-chime/chime.wav
+    makeWrapper ${lib.getExe' alsa-utils "aplay"} $out/bin/login-chime \
+      --append-flags $out/share/login-chime/chime.wav
     runHook postInstall
   '';
 
   meta = {
     description = "A login chime: an oboe's F, then bassoons on an F7 resolving to B-flat";
-    platforms = lib.platforms.all;
+    platforms = lib.platforms.linux;
+    mainProgram = "login-chime";
   };
 }
