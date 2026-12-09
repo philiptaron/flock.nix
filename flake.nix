@@ -34,18 +34,14 @@
         };
       eachSystem = f: lib.genAttrs systems (system: f (pkgsFor system));
 
-      # The packages this flake defines, by the overlay's names, as the system can build them. A
-      # template, such as login-chime, is a package only once `.override` gives it what it's for, so
-      # it's left out.
+      # The packages this flake defines, by the overlay's names, as the system can build them.
       packageNames = lib.attrNames (
         lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./packages)
       );
       packagesOf =
         pkgs:
         lib.filterAttrs (_: lib.meta.availableOn pkgs.stdenv.hostPlatform) (
-          lib.filterAttrs (_: lib.isDerivation) (
-            lib.genAttrs (lib.filter (name: pkgs ? ${name}) packageNames) (name: pkgs.${name})
-          )
+          lib.genAttrs (lib.filter (name: pkgs ? ${name}) packageNames) (name: pkgs.${name})
           // {
             darwin = pkgs.callPackage ./profiles/darwin { };
           }
