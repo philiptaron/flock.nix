@@ -1,14 +1,10 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 let
-  # The login chime plays on the S/PDIF output, PCM device 2 of the MSI's USB audio, switched on as
-  # the UCM files switch it on, at the volume used in the session.
-  login-chime = pkgs.login-chime.override {
-    card = "Audio";
-    device = 2;
-    controls = [ "name=PCM Playback Switch,index=2" ];
-    volume = 0.71;
-  };
+  # At the volume used in the session.
+  login-chime = pkgs.login-chime.override { volume = 0.71; };
+  amixer = lib.getExe' pkgs.alsa-utils "amixer";
+  aplay = lib.getExe' pkgs.alsa-utils "aplay";
 in
 {
   # Zebul audio topology
@@ -59,11 +55,22 @@ in
     ];
   });
 
-  # As the MSI's USB audio comes up, around when greetd starts, login-chime (packages/login-chime)
-  # plays the login chime on the S/PDIF output, straight to ALSA. The chime opens with an oboe's A
-  # alone, which is what the Polk swallows while it locks on; the bassoons come in after that,
-  # heard whole.
-  services.udev.packages = [ login-chime ];
+  # As the MSI's USB audio comes up, around when greetd starts, the login chime
+  # (packages/login-chime) plays on the S/PDIF output, straight to ALSA, from udev, as the card's
+  # control device, the last of its devices, is added. The S/PDIF switch goes on first, as the UCM
+  # files switch it on, since no sound server has set the card up yet. The chime opens with an
+  # oboe's A alone, which is what the Polk swallows while it locks on; the bassoons come in after
+  # that, heard whole.
+  #
+  # Until the chime is done, udev holds back the card's own event that marks it initialized,
+  # SOUND_INITIALIZED, and PipeWire leaves a card alone until then, so a login partway through
+  # sets the card up once the chime is done, rather than finding it busy. amixer takes the
+  # control's name unquoted, since udev quotes it.
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="sound", KERNEL=="controlC*", ATTRS{id}=="Audio", \
+      RUN+="${amixer} -q -c Audio cset 'name=PCM Playback Switch,index=2' on", \
+      RUN+="${aplay} -q -D hw:CARD=Audio,DEV=2 ${login-chime}/share/login-chime/chime.wav"
+  '';
 
   # Keep the S/PDIF sink always running so the Polk soundbar never loses clock lock.
   # Without this, PipeWire suspends the node when idle, the S/PDIF transmitter stops
