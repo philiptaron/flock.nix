@@ -92,4 +92,10 @@ in
       }
     ]
   '';
+
+  # Every user's manager listens on PipeWire's sockets, the greeter's included, which plays
+  # nothing: the login chime plays from udev. The sockets are conditioned on a user who isn't a
+  # system user, in drop-ins, since patching the pipewire package would rebuild all that takes it.
+  systemd.user.sockets.pipewire.unitConfig.ConditionUser = "!@system";
+  systemd.user.sockets.pipewire-pulse.unitConfig.ConditionUser = "!@system";
 }
