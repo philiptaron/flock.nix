@@ -75,9 +75,22 @@
   # See https://www.nvidia.com/en-us/drivers/unix/linux-amd64-display-archive/
   # and https://github.com//NVIDIA/open-gpu-kernel-modules/
   hardware.nvidia.open = true;
-  hardware.nvidia.package = config.boot.kernelPackages.nvidiaPackages.latest.override {
-    disable32Bit = true;
-  };
+  #
+  # The open kernel module probes the GPU synchronously (nvidia/), so its 1.5 s probe doesn't hold
+  # back every other module load at boot. nixpkgs takes the open module's patches only as an
+  # argument outside `override`'s reach, so they go onto the open module's derivation itself.
+  hardware.nvidia.package =
+    let
+      package = config.boot.kernelPackages.nvidiaPackages.latest.override {
+        disable32Bit = true;
+      };
+    in
+    package
+    // {
+      open = package.open.overrideAttrs (old: {
+        patches = old.patches ++ [ ./nvidia/0001-kernel-open-Probe-the-GPU-synchronously.patch ];
+      });
+    };
 
   # The zone of "Are we Wayland yet?" with the answer "mostly yes!".
   hardware.nvidia.modesetting.enable = true;

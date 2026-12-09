@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 9 Dec 2026 13:20:10 -0800
+Subject: [PATCH] kernel-open: Probe the GPU synchronously
+
+With PROBE_PREFER_ASYNCHRONOUS, the GPU's probe runs as async work. The
+module loader finishes every module load that doesn't request async
+probing with async_synchronize_full(), so every driver module loaded
+during the GPU's probe (1.5 s on an RTX 3090 Ti) waits for it: sound,
+webcam, and sensor drivers all finish together once it ends.
+
+The other way around, nvidia_init_module() follows registration with
+wait_for_device_probe(), which waits for every driver's asynchronous
+probe, not only this one's; any slow one holds the GPU's init and the
+display back.
+
+Asynchronous probing helps initialize several GPUs in parallel. With
+one GPU, probe it synchronously, inside the module's own init, and
+skip the system-wide barrier.
+---
+ kernel-open/common/inc/nv-linux.h | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/kernel-open/common/inc/nv-linux.h b/kernel-open/common/inc/nv-linux.h
+index 27669f8d677020..380cf5d65ec2ba 100644
+--- a/kernel-open/common/inc/nv-linux.h
++++ b/kernel-open/common/inc/nv-linux.h
+@@ -1887,7 +1887,9 @@ static inline int of_get_named_gpio(const struct device_node *np,
+ 
+ #define NV_EXPORT_SYMBOL(symbol)        EXPORT_SYMBOL_GPL(symbol)
+ #define NV_CHECK_EXPORT_SYMBOL(symbol)  NV_IS_EXPORT_SYMBOL_PRESENT_##symbol
+-// Async PCI probe requires wait_for_device_probe() as a post-registration barrier
+-#define NV_PCI_ASYNC_PROBE_SUPPORTED    NV_IS_EXPORT_SYMBOL_PRESENT_wait_for_device_probe
++// Probe synchronously. An asynchronous probe is async work that every other module load waits
++// for before it finishes, and its wait_for_device_probe() barrier waits for every other driver's
++// asynchronous probe, so on a single-GPU system it only holds other drivers and the GPU back.
++#define NV_PCI_ASYNC_PROBE_SUPPORTED    0
+ 
+ #endif  /* _NV_LINUX_H_ */
