@@ -19,6 +19,14 @@
     ];
   };
 
+  # Give the greeter its own PAM service, without pam_systemd, so logind registers no session for it
+  # and starts no user manager. greetd uses greetd-greeter for the greeter when it exists and the
+  # greetd service otherwise. user@999 did nothing for tuigreet, but greetd waited for it to start
+  # before showing the greeter, and it took 0.86 s at boot, 0.70 s of it enumerating devices while
+  # their drivers were still probing. Logins still go through the greetd service, pam_systemd and
+  # pam_oo7 included.
+  security.pam.services.greetd-greeter = { };
+
   # Where tuigreet's --remember and --remember-session keep the last user and session.
   systemd.tmpfiles.rules = [ "d /var/cache/tuigreet 0755 greeter greeter -" ];
 
