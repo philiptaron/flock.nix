@@ -1,0 +1,2 @@
+# The card's control device is the last of its devices to be added.
+ACTION=="add", SUBSYSTEM=="sound", KERNEL=="controlC*", ATTRS{id}=="@card@", ENV{SYSTEMD_WANTS}+="login-chime.service"
