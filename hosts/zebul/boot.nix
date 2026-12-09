@@ -105,6 +105,14 @@
   boot.initrd.supportedFilesystems = [ "ext4" ];
   boot.initrd.systemd.root = "gpt-auto";
 
+  # PID 1 rate limits its watch on the mount table, by default to 5 events a second, and starts no
+  # mount while the limit is in effect. Its own early mounts use up the 5 at once, so in the initrd
+  # the root mount sat 0.7 s after fsck finished, until a second after the first of them. A 100 ms
+  # window keeps the limit but holds a mount back for no more than that. The stage 2 manager has
+  # the same limit, so it gets the same window.
+  boot.initrd.systemd.managerEnvironment.SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_INTERVAL_SEC = "100ms";
+  systemd.managerEnvironment.SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_INTERVAL_SEC = "100ms";
+
   # No swap devices in this system (maybe a bad call.)
   swapDevices = [ ];
 
