@@ -1,10 +1,9 @@
-# `login-chime` plays the login chime when a greeter's session starts, and with a microphone, times
-# how long the output's receiver takes to lock on, by ear. See login-chime.sh.
+# `login-chime` plays the login chime when a greeter's session starts. See login-chime.sh.
 #
 # The chime is a double-reed cadence, built by chime.py: an oboe's A, alone from the start, which
-# the receiver swallows while it locks on and the microphone listens for, then bassoons on an A7
-# resolving to D. Here it gets a room, and loses anything above where the reeds reach, which is
-# only the hiss of their breath. It is quiet: 14 dB below full scale at its loudest.
+# an S/PDIF receiver swallows while it locks on, then bassoons on an A7 resolving to D. Here it
+# gets a room, and loses anything above where the reeds reach, which is only the hiss of their
+# breath. It is quiet: 14 dB below full scale at its loudest.
 #
 # The package goes in the greeter's packages: its systemd user unit, login-chime.service, is wanted
 # by default.target, so it starts with the greeter's user manager. It plays straight to ALSA, so a
@@ -23,8 +22,6 @@
 # - controls: ALSA controls on the card to switch on first, such as those the card's UCM files
 #   switch on for that device, since no sound server has set the card up yet.
 # - volume: the chime's volume, as wpctl takes it, as it would be in the session.
-# - microphone: the ALSA card, by its id, of the microphone to listen on; with none, the chime
-#   isn't timed.
 # - output: the node.name of the PipeWire output the session starts, rather than the default one.
 # - greeter: the user the greeter runs as, whose login-chime the session waits for.
 {
@@ -50,7 +47,6 @@ lib.makeOverridable (
     device ? 0,
     controls ? [ ],
     volume ? null,
-    microphone ? null,
     output ? null,
     greeter ? "greeter",
   }:
@@ -125,10 +121,6 @@ lib.makeOverridable (
           ++ lib.optionals (volume != null) [
             "--volume"
             (number volume)
-          ]
-          ++ lib.optionals (microphone != null) [
-            "--microphone"
-            microphone
           ]
         )
       }
@@ -230,7 +222,7 @@ lib.makeOverridable (
     };
 
     meta = {
-      description = "Play the login chime as a greeter starts, timing the output's receiver locking on";
+      description = "Play the login chime as a greeter starts";
       platforms = lib.platforms.linux;
       mainProgram = "login-chime";
     };

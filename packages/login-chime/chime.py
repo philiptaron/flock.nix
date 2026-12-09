@@ -2,9 +2,9 @@
 # from the very start, then bassoons come in beneath it on an A7 chord and resolve to D major,
 # around the oboe's A: the bass falls A2 to D2, C# rises to D, G falls to F#, and E rises to F#.
 #
-# The oboe's A is there for login-chime: it is steady from the first sample, so what's heard first
-# marks the receiver locking on, and the microphone listens for it around 440 Hz. The receiver
-# swallows the first half second or so, and the bassoons come in at 0.7 s, after it has locked.
+# The oboe's A is there for an S/PDIF receiver to swallow: it's steady from the first sample, and
+# the receiver drops the first half second or so while it locks on. The bassoons come in at 0.7 s,
+# after it has locked.
 #
 # Each voice is built from its harmonics, weighted by a spectral envelope with the instrument's
 # formants, with a slow vibrato and a slur from one chord to the next. The random phases come from
