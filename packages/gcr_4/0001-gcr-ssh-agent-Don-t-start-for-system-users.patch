@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 9 Dec 2026 11:52:13 -0800
+Subject: [PATCH] gcr-ssh-agent: Don't start for system users
+
+A display manager's greeter runs as a system user, and on systems
+that enable gcr-ssh-agent for every user, as NixOS does, the
+greeter's user manager starts an SSH agent nobody will use. Condition
+the socket and the service on a user who isn't a system user.
+---
+ gcr/gcr-ssh-agent.service.in | 1 +
+ gcr/gcr-ssh-agent.socket.in  | 1 +
+ 2 files changed, 2 insertions(+)
+
+diff --git a/gcr/gcr-ssh-agent.service.in b/gcr/gcr-ssh-agent.service.in
+index 54f6d1bc488d48..346957955c19a4 100644
+--- a/gcr/gcr-ssh-agent.service.in
++++ b/gcr/gcr-ssh-agent.service.in
+@@ -1,5 +1,6 @@
+ [Unit]
+ Description=GCR ssh-agent wrapper
++ConditionUser=!@system
+ 
+ Requires=gcr-ssh-agent.socket
+ 
+diff --git a/gcr/gcr-ssh-agent.socket.in b/gcr/gcr-ssh-agent.socket.in
+index 0127df9d55f48d..ab0e8536947a10 100644
+--- a/gcr/gcr-ssh-agent.socket.in
++++ b/gcr/gcr-ssh-agent.socket.in
+@@ -1,5 +1,6 @@
+ [Unit]
+ Description=GCR ssh-agent wrapper
++ConditionUser=!@system
+ 
+ [Socket]
+ Priority=6
