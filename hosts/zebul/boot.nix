@@ -96,6 +96,9 @@
     # For one boot: the initrd's systemd at debug level, to see what the root mount waits on for
     # the ~0.75 s between the root device appearing and the mount starting.
     "rd.systemd.log_level=debug"
+    # For one boot: stage 2's systemd at debug level too, to see whether its mounts (/tmp,
+    # /run/wrappers) also wait on the mount table's rate limit.
+    "systemd.log_level=debug"
   ];
 
   # No software RAID in this system.
