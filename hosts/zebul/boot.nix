@@ -58,6 +58,14 @@
     "xhci_pci_prom21" # the 600-series chipset's USB controllers
   ];
 
+  # No disk is on SATA, but the board's two SATA controllers have eight ports, and ahci probes
+  # them one at a time (the controllers ask for staggered spin-up), about 0.31s apiece, from 3.3s
+  # to 5.9s. The probes are async, and every module load waits on all async work before it
+  # finishes, so for those 2.6s no driver could load: snd-usb-audio, uvcvideo, nct6687 and the
+  # rest all finished just after the last port came up empty. Don't load ahci at all.
+  # Plugging in a SATA disk means taking this out.
+  boot.blacklistedKernelModules = [ "ahci" ];
+
   # Preload ext4 rather than letting the kernel usermode-helper modprobe it
   # mid-mount; that modprobe took 1.5s during the udev coldplug storm.
   boot.initrd.kernelModules = [ "ext4" ];
