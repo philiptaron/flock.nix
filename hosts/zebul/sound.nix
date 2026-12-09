@@ -49,13 +49,15 @@
     ];
   });
 
-  # At login, login-sound (packages/login-sound) starts the S/PDIF output with a tone, so the Polk
-  # locks on before anything else plays, rather than swallowing the start of the first sound. It
-  # listens for the tone on the webcam, says in the journal how long the Polk took to lock on
-  # (`journalctl --user -u login-sound`), and then plays the login sound. It runs beside the
-  # session rather than ahead of it: as a oneshot, it would hold up graphical-session.target.
+  # At login, login-sound (packages/login-sound) starts the S/PDIF output with the login chime, so
+  # the Polk locks on before anything else plays, rather than swallowing the start of the first
+  # sound. The chime opens with an oboe's A alone, which is what the Polk swallows; login-sound
+  # listens for it on the webcam and says in the journal how long the Polk took to lock on
+  # (`journalctl --user -u login-sound`). The bassoons come in after that, heard whole. It runs
+  # beside the session rather than ahead of it: as a oneshot, it would hold up
+  # graphical-session.target.
   systemd.user.services.login-sound = {
-    description = "Start the S/PDIF output, time the Polk locking on, and play the login sound";
+    description = "Start the S/PDIF output with the login chime, timing the Polk locking on";
     wantedBy = [ "graphical-session.target" ];
     partOf = [ "graphical-session.target" ];
     after = [
