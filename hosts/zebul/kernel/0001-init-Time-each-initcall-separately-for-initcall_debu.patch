@@ -1,0 +1,138 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 9 Dec 2026 17:47:52 -0800
+Subject: [PATCH] init: Time each initcall separately for initcall_debug
+
+initcall_debug's "returned N after M usecs" keeps the start time in one
+static variable, initcall_calltime, which every initcall_start probe
+overwrites. Built-in initcalls run one at a time, but modules' init
+functions run concurrently, each in the task loading its module, so the
+duration reported for a module is the time since whichever initcall
+started last, not since its own started.
+
+On a desktop booting with udev loading modules in parallel, every
+reported duration matched the time since the most recent "calling" line
+to the microsecond. nvidia_init_module "returned 0 after 27318 usecs"
+1.57 s after its own "calling" line, because bnep_init had started 27 ms
+before it finished, and sensors_nct6687_init reported 40 ms for an init
+that sleeps for a second.
+
+Keep a start time for each running initcall instead, on a list keyed by
+its function, and remove it when the initcall returns. Tracepoint
+probes must not sleep, so allocate it with GFP_ATOMIC, and if that
+fails, log the return without a duration rather than a wrong one.
+
+Fixes: 4e37958d1288 ("init, tracing: Have printk come through the trace events for initcall_debug")
+---
+ init/main.c | 62 ++++++++++++++++++++++++++++++++++++++++++-----------
+ 1 file changed, 49 insertions(+), 13 deletions(-)
+
+diff --git a/init/main.c b/init/main.c
+index 46c1fb7c04dfe0..6d33c51b9f0ad6 100644
+--- a/init/main.c
++++ b/init/main.c
+@@ -1286,23 +1286,63 @@ static bool __init_or_module initcall_blacklisted(initcall_t fn)
+ #endif
+ __setup("initcall_blacklist=", initcall_blacklist);
+ 
++/*
++ * The start times of the initcalls running now. Modules' init functions run
++ * concurrently, each in the task loading its module, so one shared start time
++ * would be overwritten by whichever initcall started last. Tracepoint probes
++ * must not sleep, so allocate atomically; if that fails, the initcall's return
++ * is logged without its duration.
++ */
++struct initcall_calltime {
++	struct list_head list;
++	initcall_t fn;
++	ktime_t calltime;
++};
++
++static LIST_HEAD(initcall_calltimes);
++static DEFINE_SPINLOCK(initcall_calltimes_lock);
++
+ static __init_or_module void
+ trace_initcall_start_cb(void *data, initcall_t fn)
+ {
+-	ktime_t *calltime = data;
++	struct initcall_calltime *ct;
+ 
+ 	printk(KERN_DEBUG "calling  %pS @ %i\n", fn, task_pid_nr(current));
+-	*calltime = ktime_get();
++
++	ct = kmalloc_obj(*ct, GFP_ATOMIC);
++	if (!ct)
++		return;
++	ct->fn = fn;
++	ct->calltime = ktime_get();
++	spin_lock(&initcall_calltimes_lock);
++	list_add(&ct->list, &initcall_calltimes);
++	spin_unlock(&initcall_calltimes_lock);
+ }
+ 
+ static __init_or_module void
+ trace_initcall_finish_cb(void *data, initcall_t fn, int ret)
+ {
+-	ktime_t rettime, *calltime = data;
++	struct initcall_calltime *ct, *found = NULL;
++	ktime_t rettime = ktime_get();
++
++	spin_lock(&initcall_calltimes_lock);
++	list_for_each_entry(ct, &initcall_calltimes, list) {
++		if (ct->fn == fn) {
++			list_del(&ct->list);
++			found = ct;
++			break;
++		}
++	}
++	spin_unlock(&initcall_calltimes_lock);
++
++	if (!found) {
++		printk(KERN_DEBUG "initcall %pS returned %d\n", fn, ret);
++		return;
++	}
+ 
+-	rettime = ktime_get();
+ 	printk(KERN_DEBUG "initcall %pS returned %d after %lld usecs\n",
+-		 fn, ret, (unsigned long long)ktime_us_delta(rettime, *calltime));
++		 fn, ret, (unsigned long long)ktime_us_delta(rettime, found->calltime));
++	kfree(found);
+ }
+ 
+ static __init_or_module void
+@@ -1311,17 +1351,13 @@ trace_initcall_level_cb(void *data, const char *level)
+ 	printk(KERN_DEBUG "entering initcall level: %s\n", level);
+ }
+ 
+-static ktime_t initcall_calltime;
+-
+ #ifdef TRACEPOINTS_ENABLED
+ static void __init initcall_debug_enable(void)
+ {
+ 	int ret;
+ 
+-	ret = register_trace_initcall_start(trace_initcall_start_cb,
+-					    &initcall_calltime);
+-	ret |= register_trace_initcall_finish(trace_initcall_finish_cb,
+-					      &initcall_calltime);
++	ret = register_trace_initcall_start(trace_initcall_start_cb, NULL);
++	ret |= register_trace_initcall_finish(trace_initcall_finish_cb, NULL);
+ 	ret |= register_trace_initcall_level(trace_initcall_level_cb, NULL);
+ 	WARN(ret, "Failed to register initcall tracepoints\n");
+ }
+@@ -1333,13 +1369,13 @@ static inline void do_trace_initcall_start(initcall_t fn)
+ {
+ 	if (!initcall_debug)
+ 		return;
+-	trace_initcall_start_cb(&initcall_calltime, fn);
++	trace_initcall_start_cb(NULL, fn);
+ }
+ static inline void do_trace_initcall_finish(initcall_t fn, int ret)
+ {
+ 	if (!initcall_debug)
+ 		return;
+-	trace_initcall_finish_cb(&initcall_calltime, fn, ret);
++	trace_initcall_finish_cb(NULL, fn, ret);
+ }
+ static inline void do_trace_initcall_level(const char *level)
+ {

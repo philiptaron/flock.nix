@@ -34,6 +34,16 @@
       patch = ./0001-USB-core-Fetch-the-whole-configuration-in-one-reques.patch;
     }
 
+    # initcall_debug reports each module's init as taking the time since whichever initcall started
+    # last, because one shared start time is overwritten as udev loads modules in parallel: nvidia's
+    # 1.57 s probe came out as 27 ms. Time each initcall separately. From the
+    # initcall-debug-calltime-7.3.8 branch of the Linux h clone; its initcall-debug-calltime branch
+    # has it on mainline.
+    {
+      name = "init: Time each initcall separately for initcall_debug";
+      patch = ./0001-init-Time-each-initcall-separately-for-initcall_debu.patch;
+    }
+
     # Build Terminus 8x16 into the kernel, and draw the console in it from the kernel's first line
     # on. setfont can't do that: the console starts in a built-in font until systemd-vconsole-setup
     # runs, and fbcon goes back to a built-in font whenever it moves to a new framebuffer, as when
