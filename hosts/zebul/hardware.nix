@@ -28,11 +28,20 @@
   hardware.wirelessRegulatoryDatabase = true;
   hardware.cpu.amd.updateMicrocode = true;
 
-  # Fan control for MSI X670E NCT6687D chip. The driver (module nct6687, package nct6687d) sleeps
-  # a full second while it loads, to read the EC's address twice (`ssleep(1)` in nct6687_find).
+  # Fan control for MSI X670E NCT6687D chip. The driver (module nct6687, package nct6687d) slept
+  # a full second while it loaded, between two reads of the EC's address (`ssleep(1)` in
+  # nct6687_find), where LibreHardwareMonitor, which it follows, waits 1 ms (`Thread.Sleep(1)`).
   # In boot.kernelModules that second was systemd-modules-load's, so sysinit.target's, and the
-  # whole boot's. Only fancontrol reads it, so fancontrol loads it.
-  boot.extraModulePackages = [ config.boot.kernelPackages.nct6687d ];
+  # whole boot's. Only fancontrol reads it, so fancontrol loads it. The patch sleeps 1 ms, as
+  # upstream does since Fred78290/nct6687d#227, which nixpkgs' version predates; it's from the
+  # msleep-address-verify branch of the nct6687d h clone.
+  boot.extraModulePackages = [
+    (config.boot.kernelPackages.nct6687d.overrideAttrs (old: {
+      patches = old.patches or [ ] ++ [
+        ./nct6687d/0001-Sleep-1-ms-not-1-s-between-the-two-reads-of-the-EC-a.patch
+      ];
+    }))
+  ];
   boot.kernelModules = [
     "kvm-amd"
     "i2c-dev"

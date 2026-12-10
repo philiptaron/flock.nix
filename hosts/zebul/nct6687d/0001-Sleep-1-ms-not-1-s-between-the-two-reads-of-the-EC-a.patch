@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 9 Dec 2026 18:59:06 -0800
+Subject: [PATCH] Sleep 1 ms, not 1 s, between the two reads of the EC address
+
+nct6687_find() reads the EC's base address, sleeps and reads it again
+to check that it's stable, as LibreHardwareMonitor's LpcIO does. There,
+the pause is Thread.Sleep(1), which is 1 millisecond; here it became
+ssleep(1), 1 second, so loading the module always takes over a second,
+with the Super I/O config space held the whole time. On a desktop that
+loads the module at boot, that second held up systemd-modules-load and
+everything ordered after it.
+
+Sleep 1 ms, as LibreHardwareMonitor does.
+---
+ nct6687.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/nct6687.c b/nct6687.c
+index 076cbde2c6ac58..53576302364ba8 100644
+--- a/nct6687.c
++++ b/nct6687.c
+@@ -1954,7 +1954,7 @@ static int __init nct6687_find(int sioaddr, struct nct6687_sio_data *sio_data)
+ 	/* We have a known chip, find the HWM I/O address */
+ 	superio_select(sioaddr, NCT6687_LD_HWM);
+ 	address = (superio_inb(sioaddr, SIO_REG_ADDR) << 8) | superio_inb(sioaddr, SIO_REG_ADDR + 1);
+-	ssleep(1);
++	msleep(1);
+ 	verify = (superio_inb(sioaddr, SIO_REG_ADDR) << 8) | superio_inb(sioaddr, SIO_REG_ADDR + 1);
+ 
+ 	if (address == 0 || address != verify)
