@@ -36,6 +36,7 @@
     ./azure.nix
     ./boot.nix
     ./c920
+    ./wifi-debug
     ./canoe.nix
     ./deployment.nix
     ./greetd.nix
