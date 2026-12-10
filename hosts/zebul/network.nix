@@ -1,5 +1,13 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
+let
+  # The links whose DHCP address is saved on the way down and asked for again on the way up
+  # (below), and the .network that configures each.
+  dhcpRememberedLinks = {
+    enp14s0 = "ether-uses-dhcp";
+    wlan0 = "wlan-house-lan";
+  };
+in
 {
   # `wireshark` is a network packet tracing application
   # https://www.wireshark.org/
@@ -46,46 +54,59 @@
     dhcpV4Config.SendRelease = false;
   };
 
-  # Ask for the address zebul had when it went down. For 0.2 to 0.8 s after carrier, nothing
-  # answers a DHCP packet, so networkd's first DISCOVER, sent at carrier, is always lost, and its
-  # retry comes 3 to 5 s later. Asking for a known address (INIT-REBOOT) retries after 1 s, so the
-  # address came 0.9 to 1.0 s after carrier rather than 3.7 s. networkd doesn't keep leases across
-  # reboots, so save the address on the way down and give it to networkd as RequestAddress= on the
-  # way up, in a drop-in under /run: it's zebul's public address, so it stays out of this repo. If
-  # the ISP has moved zebul, it refuses the address and networkd starts over with a DISCOVER.
+  # Ask for the addresses zebul had when it went down. For 0.2 to 0.8 s after carrier, nothing
+  # answers a DHCP packet on the wired link, so networkd's first DISCOVER, sent at carrier, is
+  # always lost, and its retry comes 3 to 5 s later; Wi-Fi's first DISCOVER is lost the same way.
+  # Asking for a known address (INIT-REBOOT) retries after 1 s, so the wired address came 0.9 to
+  # 1.0 s after carrier rather than 3.7 s. networkd doesn't keep leases across reboots, so save the
+  # addresses on the way down and give them to networkd as RequestAddress= on the way up, in
+  # drop-ins under /run: the wired one is zebul's public address, so it stays out of this repo. If
+  # a server has moved zebul, it refuses the address and networkd starts over with a DISCOVER.
   systemd.services.dhcp-last-address-restore = {
-    description = "Ask DHCP for the address zebul had when it went down";
+    description = "Ask DHCP for the addresses zebul had when it went down";
     wantedBy = [ "systemd-networkd.service" ];
     before = [ "systemd-networkd.service" ];
     # networkd starts before sysinit.target, so this has to as well.
     unitConfig.DefaultDependencies = false;
     unitConfig.RequiresMountsFor = "/var/lib/dhcp-last-address";
     serviceConfig.Type = "oneshot";
-    script = ''
-      address=$(cat /var/lib/dhcp-last-address/enp14s0 2>/dev/null) || exit 0
-      case $address in *[!0-9.]* | "") exit 0 ;; esac
-      mkdir -p /run/systemd/network/ether-uses-dhcp.network.d
-      printf '[DHCPv4]\nRequestAddress=%s\n' "$address" \
-        > /run/systemd/network/ether-uses-dhcp.network.d/request-address.conf
-    '';
+    script = lib.concatStrings (
+      lib.mapAttrsToList (link: network: ''
+        address=$(cat /var/lib/dhcp-last-address/${link} 2>/dev/null) || address=
+        case $address in
+          *[!0-9.]* | "") ;;
+          *)
+            mkdir -p /run/systemd/network/${network}.network.d
+            printf '[DHCPv4]\nRequestAddress=%s\n' "$address" \
+              > /run/systemd/network/${network}.network.d/request-address.conf
+            ;;
+        esac
+      '') dhcpRememberedLinks
+    );
   };
 
-  # Ordered after networkd so that it stops, and saves the address, while networkd still holds it.
+  # Ordered after networkd and iwd so that it stops, and saves the addresses, while they still
+  # hold them: when iwd disconnects, networkd drops Wi-Fi's address.
   systemd.services.dhcp-last-address-save = {
-    description = "Save the DHCP address for the next boot";
+    description = "Save the DHCP addresses for the next boot";
     wantedBy = [ "multi-user.target" ];
-    after = [ "systemd-networkd.service" ];
+    after = [
+      "systemd-networkd.service"
+      "iwd.service"
+    ];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
       StateDirectory = "dhcp-last-address";
       ExecStart = "${pkgs.coreutils}/bin/true";
       ExecStop = pkgs.writeShellScript "dhcp-last-address-save" ''
-        address=$(${pkgs.iproute2}/bin/ip -4 -o addr show dev enp14s0 dynamic scope global \
-          | ${pkgs.gawk}/bin/awk '{ split($4, a, "/"); print a[1]; exit }')
-        [ -n "$address" ] || exit 0
-        echo "$address" > "$STATE_DIRECTORY/enp14s0.new"
-        mv "$STATE_DIRECTORY/enp14s0.new" "$STATE_DIRECTORY/enp14s0"
+        for link in ${lib.concatStringsSep " " (lib.attrNames dhcpRememberedLinks)}; do
+          address=$(${pkgs.iproute2}/bin/ip -4 -o addr show dev "$link" dynamic scope global \
+            | ${pkgs.gawk}/bin/awk '{ split($4, a, "/"); print a[1]; exit }')
+          [ -n "$address" ] || continue
+          echo "$address" > "$STATE_DIRECTORY/$link.new"
+          mv "$STATE_DIRECTORY/$link.new" "$STATE_DIRECTORY/$link"
+        done
       '';
     };
   };
@@ -121,6 +142,8 @@
     networkConfig.DHCP = "ipv4";
     networkConfig.IPv6AcceptRA = false;
     dhcpV4Config = {
+      # Keep the lease when networkd stops, so the Linksys still has it at the next boot (above).
+      SendRelease = false;
       UseGateway = false;
       UseDNS = false;
       UseDomains = false;
