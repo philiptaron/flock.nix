@@ -35,6 +35,7 @@
     # Zebul-specific modules
     ./azure.nix
     ./boot.nix
+    ./c920
     ./canoe.nix
     ./deployment.nix
     ./greetd.nix
