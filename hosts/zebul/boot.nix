@@ -29,6 +29,13 @@
   # software-controlled chunk of boot time.
   boot.loader.timeout = 1;
 
+  # systemd-boot-random-seed runs because Limine sets LoaderFeatures, and writes a seed to
+  # /boot/loader/random-seed for the next boot. Limine never reads it: it seeds the kernel from the
+  # firmware's RNG and its own RandomSeed variable, and doesn't claim the random-seed feature. The
+  # unit is ordered before sysinit.target, though, so the whole boot waited on mounting /boot, and
+  # /boot's fsck writes to the console, which the GPU probe holds locked for 1.5 s.
+  systemd.services.systemd-boot-random-seed.enable = false;
+
   # The initrd is always systemd-based now that nixpkgs removed the scripted one.
   boot.initrd.systemd.tpm2.enable = true;
   boot.initrd.systemd.emergencyAccess = true;
