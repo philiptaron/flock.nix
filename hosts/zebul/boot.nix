@@ -36,6 +36,26 @@
   # /boot's fsck writes to the console, which the GPU probe holds locked for 1.5 s.
   systemd.services.systemd-boot-random-seed.enable = false;
 
+  # gpt-auto made /boot an automount that fscks the ESP first, and systemd-fsck opens /dev/console
+  # every time, which waits for the console lock the GPU probe holds. Services with ProtectSystem=
+  # make /boot read-only, which mounts it, so the first of them, dbus-broker, waited 1.4 s for the
+  # probe, and basic.target with it. Mount it as gpt-auto did, but without the fsck.
+  fileSystems."/boot" = {
+    device = "/dev/disk/by-partuuid/d9afa06d-4bfc-477e-8dd3-3aa94e4d4f1e";
+    fsType = "vfat";
+    options = [
+      "fmask=0177"
+      "dmask=0077"
+      "nodev"
+      "nosuid"
+      "noexec"
+      "nosymfollow"
+      "x-systemd.automount"
+      "x-systemd.idle-timeout=120"
+    ];
+    noCheck = true;
+  };
+
   # The initrd is always systemd-based now that nixpkgs removed the scripted one.
   boot.initrd.systemd.tpm2.enable = true;
   boot.initrd.systemd.emergencyAccess = true;
