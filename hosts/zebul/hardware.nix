@@ -130,8 +130,9 @@
   systemd.services.nvidia-uvm = {
     description = "Load NVIDIA's unified memory module, for CUDA";
     wantedBy = [ "sysinit.target" ];
-    # udev makes the /dev/nvidia* nodes when the modules appear.
-    after = [ "systemd-udevd.service" ];
+    # Not after systemd-udevd, which starts 0.7 s into stage 2: udev makes the /dev/nvidia* nodes
+    # when the modules appear, and coldplug replays the modules' add events for it if they load
+    # before it's listening.
     unitConfig.DefaultDependencies = false;
     serviceConfig = {
       Type = "oneshot";
