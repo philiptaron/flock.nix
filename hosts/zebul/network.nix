@@ -37,6 +37,10 @@
     matchConfig.Type = "ether";
     matchConfig.Name = "e*";
     networkConfig.DHCP = "yes";
+    # Skip IPv6 duplicate address detection. networkd doesn't count the link as configured until
+    # its link-local address passes it, which took until 1.3 s after carrier, 0.4 s after the DHCP
+    # address. The link's other end is the modem, and the addresses come from zebul's own MAC.
+    networkConfig.IPv6DuplicateAddressDetection = 0;
     dhcpV4Config.UseMTU = true;
     # Keep the lease when networkd stops, so the ISP still has it at the next boot (below).
     dhcpV4Config.SendRelease = false;
