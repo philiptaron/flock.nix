@@ -109,6 +109,13 @@
   # iwd associates; networkd does DHCP. The passphrase lives in /var/lib/iwd/Taron.psk,
   # outside the Nix store.
   networking.wireless.iwd.enable = true;
+
+  # Start in the US regulatory domain rather than the world one, which allows only passive scans
+  # on 5 GHz until a beacon has been heard on the channel. iwd's first scan at boot, of the
+  # channels it has seen the house network on, listens about 60 ms per channel, less than the
+  # 100 ms between beacons, so it missed the access point on channel 40, and the full scan that
+  # followed took 3.8 s: Wi-Fi connected 4.6 s after iwd brought the interface up.
+  boot.extraModprobeConfig = "options cfg80211 ieee80211_regdom=US";
   systemd.network.networks."wlan-house-lan" = {
     matchConfig.Type = "wlan";
     networkConfig.DHCP = "ipv4";
