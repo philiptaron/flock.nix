@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 9 Dec 2026 17:54:36 -0800
+Subject: [PATCH] ALSA: usb-audio: Skip probe-time interface setup for Logitech
+ C920
+
+The Logitech HD Pro Webcam C920 (USB ID 046d:082d) has a UAC1
+microphone with three altsettings. For each of them,
+__snd_usb_parse_audio_interface() switches the interface to alt 0 and
+to the altsetting, initialises pitch and the sample rate and switches
+back. The C920 takes about 56 ms to switch its interface, so that
+setup takes 232 ms of its 279 ms probe on every boot, and since
+snd-usb-audio probes devices one at a time under register_mutex, every
+USB audio device probing after it waits too.
+
+That setup is redundant with snd_usb_endpoint_prepare() at stream-open
+time, so set QUIRK_FLAG_SKIP_IFACE_SETUP for this device. The table
+uses the first entry that matches, so this one keeps the
+QUIRK_FLAG_CTL_MSG_DELAY_1M it had from the Logitech vendor entry.
+---
+ sound/usb/quirks.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/sound/usb/quirks.c b/sound/usb/quirks.c
+index ee08b4dfb13f70..0fef47969f57be 100644
+--- a/sound/usb/quirks.c
++++ b/sound/usb/quirks.c
+@@ -2276,6 +2276,8 @@ static const struct usb_audio_quirk_flags_table quirk_flags_table[] = {
+ 		   QUIRK_FLAG_CTL_MSG_DELAY_1M | QUIRK_FLAG_MIC_RES_384),
+ 	DEVICE_FLG(0x046d, 0x0826, /* HD Webcam c525 */
+ 		   QUIRK_FLAG_CTL_MSG_DELAY_1M | QUIRK_FLAG_MIC_RES_384),
++	DEVICE_FLG(0x046d, 0x082d, /* HD Pro Webcam C920 */
++		   QUIRK_FLAG_CTL_MSG_DELAY_1M | QUIRK_FLAG_SKIP_IFACE_SETUP),
+ 	DEVICE_FLG(0x046d, 0x084c, /* Logitech ConferenceCam Connect */
+ 		   QUIRK_FLAG_GET_SAMPLE_RATE | QUIRK_FLAG_CTL_MSG_DELAY_1M),
+ 	DEVICE_FLG(0x046d, 0x08ca, /* Logitech Quickcam Fusion */
