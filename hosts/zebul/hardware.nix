@@ -28,11 +28,13 @@
   hardware.wirelessRegulatoryDatabase = true;
   hardware.cpu.amd.updateMicrocode = true;
 
-  # Fan control for MSI X670E NCT6687D chip
+  # Fan control for MSI X670E NCT6687D chip. The driver (module nct6687, package nct6687d) sleeps
+  # a full second while it loads, to read the EC's address twice (`ssleep(1)` in nct6687_find).
+  # In boot.kernelModules that second was systemd-modules-load's, so sysinit.target's, and the
+  # whole boot's. Only fancontrol reads it, so fancontrol loads it.
   boot.extraModulePackages = [ config.boot.kernelPackages.nct6687d ];
   boot.kernelModules = [
     "kvm-amd"
-    "nct6687" # Module name differs from package name (nct6687d)
     "i2c-dev"
   ];
 
@@ -59,6 +61,7 @@
   systemd.services.fancontrol = {
     serviceConfig.RuntimeDirectory = "fancontrol";
     preStart = ''
+      ${lib.getExe' pkgs.kmod "modprobe"} nct6687
       for hwmon in /sys/class/hwmon/hwmon*; do
         name=$(cat "$hwmon/name")
         case "$name" in
