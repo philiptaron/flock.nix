@@ -92,7 +92,20 @@
   # finishes, so for those 2.6s no driver could load: snd-usb-audio, uvcvideo, nct6687 and the
   # rest all finished just after the last port came up empty. Don't load ahci at all.
   # Plugging in a SATA disk means taking this out.
-  boot.blacklistedKernelModules = [ "ahci" ];
+  #
+  # udev loads these by alias at boot and each one's init finds nothing to drive and fails. Freeing
+  # a module whose init failed waits out kvfree_rcu_barrier() (lib/codetag.c, with CODE_TAGGING),
+  # which holds the slab allocator's mutex for about 0.35 s while it flushes every cache on every
+  # CPU. Six of these ran back to back from 2.8 s to 4.2 s, and every module that makes a slab cache
+  # meanwhile (vfat, for mounting /boot, which dbus-broker and so basic.target waited on) waited.
+  boot.blacklistedKernelModules = [
+    "ahci"
+    "fjes" # Fujitsu Extended Socket network; not a Fujitsu server
+    "acpi_cpufreq" # amd-pstate-epp drives the CPU
+    "msi_ec" # MSI laptops' embedded controller
+    "fmpm" # AMD FRU memory poison manager, for server platforms
+    "amd64_edac" # ECC error reporting; the DIMMs aren't ECC
+  ];
 
   # Preload ext4 rather than letting the kernel usermode-helper modprobe it
   # mid-mount; that modprobe took 1.5s during the udev coldplug storm.
