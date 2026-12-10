@@ -131,6 +131,11 @@ in
   # outside the Nix store.
   networking.wireless.iwd.enable = true;
 
+  # Give up on a WPA handshake after 2 s, not 5. The first association after the mt7921 firmware
+  # loads gets no EAPOL frames at all (6 of 6 driver reloads, and 3 of 12 boots), and iwd's retry,
+  # which works, waits for this timeout. A working handshake here finishes within 50 ms.
+  networking.wireless.iwd.settings.EAPoL.MaxHandshakeTime = 2;
+
   # Start in the US regulatory domain rather than the world one, which allows only passive scans
   # on 5 GHz until a beacon has been heard on the channel. iwd's first scan at boot, of the
   # channels it has seen the house network on, listens about 60 ms per channel, less than the
