@@ -56,6 +56,7 @@
     "nvme"
     "xhci_pci" # the CPU's USB controllers
     "xhci_pci_prom21" # the 600-series chipset's USB controllers
+    "r8169" # the onboard 2.5GbE, so its link negotiates while the rest boots (network.nix)
   ];
 
   # No disk is on SATA, but the board's two SATA controllers have eight ports, and ahci probes

@@ -40,6 +40,20 @@
     dhcpV4Config.UseMTU = true;
   };
 
+  # The modem takes 4 s to negotiate the 2.5 Gb/s link after zebul brings it up, and stage 2's
+  # networkd didn't bring it up until 5.5 s into boot, so carrier came at 9.5 s and the address at
+  # 13 s. Load r8169 in the initrd (boot.nix) and have the initrd's networkd bring Ethernet links
+  # up, and do nothing else with them, so the negotiation runs during the rest of boot. The initrd
+  # doesn't flush interfaces before switching root, and networkd leaves links up when it stops, so
+  # stage 2's networkd finds the link up and starts DHCP when carrier comes.
+  boot.initrd.systemd.network.enable = true;
+  boot.initrd.systemd.network.networks."ether-link-up" = {
+    matchConfig.Type = "ether";
+    matchConfig.Name = "e*";
+    networkConfig.DHCP = "no";
+    networkConfig.IPv6AcceptRA = false;
+  };
+
   # Join the house Wi-Fi (the Linksys) only to reach devices on its LAN; internet stays on the
   # wired modem link, because the Linksys corrupts traffic leaving its wired ports.
   # iwd associates; networkd does DHCP. The passphrase lives in /var/lib/iwd/Taron.psk,
