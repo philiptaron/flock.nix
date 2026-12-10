@@ -1,6 +1,10 @@
 { lib, pkgs, ... }:
 
 {
+  # modules.txt lists the modules zebul loads, one name per line, the form `make localmodconfig
+  # LSMOD=modules.txt` takes, for a config cut down from nixpkgs' to build in a fraction of the time:
+  # nixpkgs' builds about 7,500 modules and zebul loads about 170. It's a snapshot of /proc/modules
+  # (`cut -d ' ' -f 1 /proc/modules | sort`), so add to it whatever turns out to be missing.
   boot.kernelPackages = pkgs.linuxKernel.packages.linux_7_3;
 
   # Suppress the codec-less AMD HD-audio controller (0000:17:00.6) that this
