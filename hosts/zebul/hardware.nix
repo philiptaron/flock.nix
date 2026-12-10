@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   # Only the firmware zebul's devices load, instead of all of linux-firmware (840 MiB) and the
@@ -102,6 +107,35 @@
 
   # Turn off the NVIDIA settings GUI. It's not for Wayland yet.
   hardware.nvidia.nvidiaSettings = false;
+
+  # nixpkgs puts nvidia_uvm, CUDA's unified memory module, in boot.kernelModules for the open driver,
+  # whose `softdep nvidia post: nvidia-uvm` doesn't take (nixpkgs#334180). systemd-modules-load runs
+  # before sysinit.target, and loading nvidia_uvm loads nvidia and waits out its 1.5 s GPU probe,
+  # so the whole boot after sysinit waited on a module nothing uses until CUDA runs. Leave it out
+  # of modules-load.d and load it from a service that nothing waits for instead.
+  #
+  # Start that service as early as modules-load would have, though: loading nvidia_uvm loads nvidia,
+  # and the GPU probe holds the console lock, so the greeter can't open its terminal until the probe
+  # ends. Left to udev, nvidia loaded 1.2 s later and the greeter came 0.3 s later. A target orders
+  # itself after the units it wants unless one side has DefaultDependencies=no, so with it here,
+  # sysinit.target doesn't wait for this.
+  environment.etc."modules-load.d/nixos.conf".source = lib.mkForce (
+    pkgs.writeText "nixos.conf" (
+      lib.concatStringsSep "\n" (lib.remove "nvidia_uvm" config.boot.kernelModules) + "\n"
+    )
+  );
+  systemd.services.nvidia-uvm = {
+    description = "Load NVIDIA's unified memory module, for CUDA";
+    wantedBy = [ "sysinit.target" ];
+    # udev makes the /dev/nvidia* nodes when the modules appear.
+    after = [ "systemd-udevd.service" ];
+    unitConfig.DefaultDependencies = false;
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${lib.getExe' pkgs.kmod "modprobe"} nvidia_uvm";
+    };
+  };
 
   # Turn on the NVIDIA NixOS module which keys on this value.
   services.xserver.videoDrivers = [ "nvidia" ];
