@@ -1,0 +1,185 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 9 Dec 2026 17:56:14 -0800
+Subject: [PATCH] ALSA: usb-audio: Ask each clock for its sample rates once per
+ probe
+
+parse_audio_format_rates_v2v3() asks for a clock's sample rates with
+two UAC2_CS_RANGE requests, one for the number of ranges and one for
+the ranges, for every altsetting. The request names the clock and the
+control interface, never the altsetting, so every altsetting on the
+same clock gets the same answer.
+
+The Realtek ALC4080 on the MSI MPG X670E Carbon WiFi (0db0:d6e7) has
+six streaming interfaces with 68 altsettings and one clock each, and
+takes 3 to 6 ms to answer any control request. Its probe sends 158
+range requests for 6 distinct answers, 0.74 s of a 0.98 s probe on
+every boot. Interface 6, with a Type III altsetting among its PCM ones,
+is parsed twice, so it asks 44 times.
+
+Keep each clock's answer on the chip while the device probes, and use
+it for the clock's other altsettings, so each clock is asked once.
+Free it when the probe ends, so a later probe asks again.
+---
+ sound/usb/card.c     |  4 +++
+ sound/usb/format.c   | 72 ++++++++++++++++++++++++++++++++++++++++++++
+ sound/usb/format.h   |  2 ++
+ sound/usb/usbaudio.h |  1 +
+ 4 files changed, 79 insertions(+)
+
+diff --git a/sound/usb/card.c b/sound/usb/card.c
+index 9307da95efbef7..294ff5370c5fde 100644
+--- a/sound/usb/card.c
++++ b/sound/usb/card.c
+@@ -785,6 +785,7 @@ static int snd_usb_audio_create(struct usb_interface *intf,
+ 	INIT_LIST_HEAD(&chip->ep_list);
+ 	INIT_LIST_HEAD(&chip->iface_ref_list);
+ 	INIT_LIST_HEAD(&chip->clock_ref_list);
++	INIT_LIST_HEAD(&chip->clock_range_list);
+ 	INIT_LIST_HEAD(&chip->midi_list);
+ 	INIT_LIST_HEAD(&chip->midi_v2_list);
+ 	INIT_LIST_HEAD(&chip->mixer_list);
+@@ -1070,6 +1071,8 @@ static int usb_audio_probe(struct usb_interface *intf,
+ 			goto __error;
+ 	}
+ 
++	snd_usb_free_clock_ranges(chip);
++
+ 	if (chip->need_delayed_register) {
+ 		dev_info(&dev->dev,
+ 			 "Found post-registration device assignment: %08x:%02x\n",
+@@ -1107,6 +1110,7 @@ static int usb_audio_probe(struct usb_interface *intf,
+ 
+  __error_no_register:
+ 	if (chip) {
++		snd_usb_free_clock_ranges(chip);
+ 		/* chip->active is inside the chip->card object,
+ 		 * decrement before memory is possibly returned.
+ 		 */
+diff --git a/sound/usb/format.c b/sound/usb/format.c
+index 4830f9f93ad77e..3a79d8b2a10f69 100644
+--- a/sound/usb/format.c
++++ b/sound/usb/format.c
+@@ -614,6 +614,61 @@ static int validate_sample_rate_table_v2v3(struct snd_usb_audio *chip,
+ 	return 0;
+ }
+ 
++/*
++ * A clock's answer to UAC2_CS_RANGE for its sample rates. The request
++ * names the clock, not the altsetting, so every altsetting on the same
++ * clock gets the same answer: keep it for the rest of the probe rather
++ * than ask once per altsetting, which takes seconds on devices with
++ * many altsettings and slow firmware.
++ */
++struct snd_usb_clock_range {
++	struct list_head list;
++	int ctrl_intf;
++	int clock;
++	int nr_triplets;
++	int data_size;
++	unsigned char data[] __counted_by(data_size);
++};
++
++static struct snd_usb_clock_range *
++find_clock_range(struct snd_usb_audio *chip, int ctrl_intf, int clock)
++{
++	struct snd_usb_clock_range *range;
++
++	list_for_each_entry(range, &chip->clock_range_list, list)
++		if (range->ctrl_intf == ctrl_intf && range->clock == clock)
++			return range;
++	return NULL;
++}
++
++static void add_clock_range(struct snd_usb_audio *chip, int ctrl_intf,
++			    int clock, int nr_triplets,
++			    const unsigned char *data, int data_size)
++{
++	struct snd_usb_clock_range *range;
++
++	/* Without it, the next altsetting just asks the device again */
++	range = kmalloc(struct_size(range, data, data_size), GFP_KERNEL);
++	if (!range)
++		return;
++	range->ctrl_intf = ctrl_intf;
++	range->clock = clock;
++	range->nr_triplets = nr_triplets;
++	range->data_size = data_size;
++	memcpy(range->data, data, data_size);
++	list_add(&range->list, &chip->clock_range_list);
++}
++
++void snd_usb_free_clock_ranges(struct snd_usb_audio *chip)
++{
++	struct snd_usb_clock_range *range, *next;
++
++	list_for_each_entry_safe(range, next, &chip->clock_range_list, list) {
++		list_del(&range->list);
++		kfree(range);
++	}
++}
++
+ /*
+  * parse the format descriptor and stores the possible sample rates
+  * on the audioformat table (audio class v2 and v3).
+@@ -626,6 +681,7 @@ static int parse_audio_format_rates_v2v3(struct snd_usb_audio *chip,
+ 	int nr_triplets, data_size, ret = 0, ret_l6;
+ 	int clock = snd_usb_clock_find_source(chip, fp, false);
+ 	struct usb_host_interface *ctrl_intf;
++	struct snd_usb_clock_range *range;
+ 
+ 	ctrl_intf = snd_usb_find_ctrl_interface(chip, fp->iface);
+ 	if (clock < 0) {
+@@ -635,6 +691,18 @@ static int parse_audio_format_rates_v2v3(struct snd_usb_audio *chip,
+ 		goto err;
+ 	}
+ 
++	range = find_clock_range(chip, snd_usb_ctrl_intf(ctrl_intf), clock);
++	if (range) {
++		nr_triplets = range->nr_triplets;
++		data_size = range->data_size;
++		data = kmemdup(range->data, data_size, GFP_KERNEL);
++		if (!data) {
++			ret = -ENOMEM;
++			goto err;
++		}
++		goto parse;
++	}
++
+ 	/* get the number of sample rates first by only fetching 2 bytes */
+ 	ret = snd_usb_ctl_msg(dev, usb_rcvctrlpipe(dev, 0), UAC2_CS_RANGE,
+ 			      USB_TYPE_CLASS | USB_RECIP_INTERFACE | USB_DIR_IN,
+@@ -685,6 +753,10 @@ static int parse_audio_format_rates_v2v3(struct snd_usb_audio *chip,
+ 		goto err_free;
+ 	}
+ 
++	add_clock_range(chip, snd_usb_ctrl_intf(ctrl_intf), clock,
++			nr_triplets, data, data_size);
++
++parse:
+ 	/* Call the triplet parser, and make sure fp->rate_table is NULL.
+ 	 * We just use the return value to know how many sample rates we
+ 	 * will have to deal with. */
+diff --git a/sound/usb/format.h b/sound/usb/format.h
+index e70171892f326a..fff6a8ea6a3d52 100644
+--- a/sound/usb/format.h
++++ b/sound/usb/format.h
+@@ -11,4 +11,6 @@ int snd_usb_parse_audio_format_v3(struct snd_usb_audio *chip,
+ 			       struct audioformat *fp,
+ 			       struct uac3_as_header_descriptor *as,
+ 			       int stream);
++void snd_usb_free_clock_ranges(struct snd_usb_audio *chip);
++
+ #endif /*  __USBAUDIO_FORMAT_H */
+diff --git a/sound/usb/usbaudio.h b/sound/usb/usbaudio.h
+index 24436473931da1..500586f28069fc 100644
+--- a/sound/usb/usbaudio.h
++++ b/sound/usb/usbaudio.h
+@@ -57,6 +57,7 @@ struct snd_usb_audio {
+ 	struct list_head ep_list;	/* list of audio-related endpoints */
+ 	struct list_head iface_ref_list; /* list of interface refcounts */
+ 	struct list_head clock_ref_list; /* list of clock refcounts */
++	struct list_head clock_range_list; /* clocks' rate ranges, while probing */
+ 	int pcm_devs;
+ 
+ 	unsigned int num_rawmidis;	/* number of created rawmidi devices */

@@ -34,6 +34,16 @@
       patch = ./0001-USB-core-Fetch-the-whole-configuration-in-one-reques.patch;
     }
 
+    # The MSI USB audio device's snd-usb-audio probe asks a clock for its sample rates twice per
+    # altsetting, though the answer depends only on the clock: 158 requests for 6 answers, at 3 to
+    # 6 ms each, 0.74 s of every boot before the card that feeds the Polk exists. Ask each clock
+    # once per probe. From the usb-audio-clock-range-cache-7.3.8 branch of the Linux h clone; its
+    # usb-audio-clock-range-cache branch has it on mainline, for alsa-devel.
+    {
+      name = "ALSA: usb-audio: Ask each clock for its sample rates once per probe";
+      patch = ./0001-ALSA-usb-audio-Ask-each-clock-for-its-sample-rates-o.patch;
+    }
+
     # initcall_debug reports each module's init as taking the time since whichever initcall started
     # last, because one shared start time is overwritten as udev loads modules in parallel: nvidia's
     # 1.57 s probe came out as 27 ms. Time each initcall separately. From the
