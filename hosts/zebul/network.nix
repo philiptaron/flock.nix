@@ -38,6 +38,52 @@
     matchConfig.Name = "e*";
     networkConfig.DHCP = "yes";
     dhcpV4Config.UseMTU = true;
+    # Keep the lease when networkd stops, so the ISP still has it at the next boot (below).
+    dhcpV4Config.SendRelease = false;
+  };
+
+  # Ask for the address zebul had when it went down. For 0.2 to 0.8 s after carrier, nothing
+  # answers a DHCP packet, so networkd's first DISCOVER, sent at carrier, is always lost, and its
+  # retry comes 3 to 5 s later. Asking for a known address (INIT-REBOOT) retries after 1 s, so the
+  # address came 0.9 to 1.0 s after carrier rather than 3.7 s. networkd doesn't keep leases across
+  # reboots, so save the address on the way down and give it to networkd as RequestAddress= on the
+  # way up, in a drop-in under /run: it's zebul's public address, so it stays out of this repo. If
+  # the ISP has moved zebul, it refuses the address and networkd starts over with a DISCOVER.
+  systemd.services.dhcp-last-address-restore = {
+    description = "Ask DHCP for the address zebul had when it went down";
+    wantedBy = [ "systemd-networkd.service" ];
+    before = [ "systemd-networkd.service" ];
+    # networkd starts before sysinit.target, so this has to as well.
+    unitConfig.DefaultDependencies = false;
+    unitConfig.RequiresMountsFor = "/var/lib/dhcp-last-address";
+    serviceConfig.Type = "oneshot";
+    script = ''
+      address=$(cat /var/lib/dhcp-last-address/enp14s0 2>/dev/null) || exit 0
+      case $address in *[!0-9.]* | "") exit 0 ;; esac
+      mkdir -p /run/systemd/network/ether-uses-dhcp.network.d
+      printf '[DHCPv4]\nRequestAddress=%s\n' "$address" \
+        > /run/systemd/network/ether-uses-dhcp.network.d/request-address.conf
+    '';
+  };
+
+  # Ordered after networkd so that it stops, and saves the address, while networkd still holds it.
+  systemd.services.dhcp-last-address-save = {
+    description = "Save the DHCP address for the next boot";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "systemd-networkd.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      StateDirectory = "dhcp-last-address";
+      ExecStart = "${pkgs.coreutils}/bin/true";
+      ExecStop = pkgs.writeShellScript "dhcp-last-address-save" ''
+        address=$(${pkgs.iproute2}/bin/ip -4 -o addr show dev enp14s0 dynamic scope global \
+          | ${pkgs.gawk}/bin/awk '{ split($4, a, "/"); print a[1]; exit }')
+        [ -n "$address" ] || exit 0
+        echo "$address" > "$STATE_DIRECTORY/enp14s0.new"
+        mv "$STATE_DIRECTORY/enp14s0.new" "$STATE_DIRECTORY/enp14s0"
+      '';
+    };
   };
 
   # The modem takes 4 s to negotiate the 2.5 Gb/s link after zebul brings it up, and stage 2's
