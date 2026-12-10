@@ -131,9 +131,9 @@ in
   # outside the Nix store.
   networking.wireless.iwd.enable = true;
 
-  # Give up on a WPA handshake after 2 s, not 5. The first association after the mt7921 firmware
-  # loads gets no EAPOL frames at all (6 of 6 driver reloads, and 3 of 12 boots), and iwd's retry,
-  # which works, waits for this timeout. A working handshake here finishes within 50 ms.
+  # Give up on a WPA handshake after 2 s, not 5, should the first association fail (see
+  # disable_clc below); iwd's retry, which works, waits for this timeout. A working handshake here
+  # finishes within 50 ms.
   networking.wireless.iwd.settings.EAPoL.MaxHandshakeTime = 2;
 
   # Start in the US regulatory domain rather than the world one, which allows only passive scans
@@ -141,7 +141,16 @@ in
   # channels it has seen the house network on, listens about 60 ms per channel, less than the
   # 100 ms between beacons, so it missed the access point on channel 40, and the full scan that
   # followed took 3.8 s: Wi-Fi connected 4.6 s after iwd brought the interface up.
-  boot.extraModprobeConfig = "options cfg80211 ieee80211_regdom=US";
+  #
+  # Don't send the firmware its per-country channel and power tables (CLC). Once it has the US ones,
+  # the first association after it loads fails: the access point's responses go unacknowledged and
+  # it never starts the WPA handshake (8 of 9 driver reloads; 6 of 6 worked without the tables, as
+  # did 9 of 10 boots in the world domain, where the US tables arrive only after associating). The
+  # tables would only add 6 GHz and UNII-4 channels, which the house network doesn't use.
+  boot.extraModprobeConfig = ''
+    options cfg80211 ieee80211_regdom=US
+    options mt7921_common disable_clc=1
+  '';
   systemd.network.networks."wlan-house-lan" = {
     matchConfig.Type = "wlan";
     networkConfig.DHCP = "ipv4";
