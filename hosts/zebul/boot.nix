@@ -83,6 +83,14 @@
   console.enable = true;
   console.earlySetup = true;
 
+  # So the initrd's systemd-vconsole-setup sets the console up, and stage 2's would only set the
+  # same keymap again. But udev's coldplug starts it before sysinit.target, and it waits for the
+  # console lock, which the GPU probe holds for 1.5 s, so the whole boot waited for the probe.
+  # Mask it, and NixOS's unit that restarts it when the console config changes: a change to
+  # console.* takes a reboot.
+  systemd.services.systemd-vconsole-setup.enable = false;
+  systemd.services.reload-systemd-vconsole-setup.enable = false;
+
   # Show the boot as bootvine's live tree of systemd jobs instead of scrolling log lines. It starts
   # in the initrd about a second after the kernel, answers any passphrase prompt in place, and
   # hands the console over once the display manager takes its terminal. It comes back to show the
