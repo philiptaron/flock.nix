@@ -87,6 +87,10 @@
   # The open kernel module probes the GPU synchronously (nvidia/), so its 1.5 s probe doesn't hold
   # back every other module load at boot. nixpkgs takes the open module's patches only as an
   # argument outside `override`'s reach, so they go onto the open module's derivation itself.
+  #
+  # Its modules are installed uncompressed. The kernel's modules_install xz-compresses them, and
+  # nvidia.ko is 28 MB: decompressing it took the kernel about 0.25 s of every boot, before the GPU
+  # probe the greeter waits on could start, where reading the uncompressed file takes a few ms.
   hardware.nvidia.package =
     let
       package = config.boot.kernelPackages.nvidiaPackages.latest.override {
@@ -97,6 +101,9 @@
     // {
       open = package.open.overrideAttrs (old: {
         patches = old.patches ++ [ ./nvidia/0001-kernel-open-Probe-the-GPU-synchronously.patch ];
+        postInstall = (old.postInstall or "") + ''
+          find "$out/lib/modules" -name '*.ko.xz' -exec xz --decompress {} +
+        '';
       });
     };
 
