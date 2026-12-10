@@ -100,6 +100,17 @@
     # For one boot: stage 2's systemd at debug level too, to see whether its mounts (/tmp,
     # /run/wrappers) also wait on the mount table's rate limit.
     "systemd.log_level=debug"
+    # For one boot: log each module's init and how long it took, to see what snd-usb-audio's
+    # registration waits for, 1.2 s after the GPU probe ends.
+    "initcall_debug"
+    # For one boot: a kernel stack trace whenever a task goes to sleep uninterruptibly, kept from
+    # boot onward until the buffer (16 MiB per CPU) fills, on the same clock as the journal. To
+    # see what held up networkd's 0.68 s RTM_GETLINK for enp14s0 and snd-usb-audio at once.
+    # Read /sys/kernel/tracing/trace as root after boot.
+    ''trace_trigger="sched_switch.stacktrace if prev_state == 2"''
+    "trace_options=nooverwrite"
+    "trace_buf_size=16M"
+    "trace_clock=mono"
   ];
 
   # No software RAID in this system.
