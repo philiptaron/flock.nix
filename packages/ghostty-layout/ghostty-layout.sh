@@ -2,13 +2,31 @@
 # pane is a zmx session on a remote host, created in its directory if it doesn't exist yet.
 #
 #   ghostty-layout open <layout>
-#   ghostty-layout pane <host> <dir> <session>
+#   ghostty-layout pane <host> <dir> <pane>
 #   ghostty-layout pane --left|--right <app id> <host> <dir> [<host> <dir>]...
 #
 # A layout is $XDG_CONFIG_HOME/ghostty-layout/<layout>, one tab per line, `<host> <dir>`, with <dir>
 # under the remote home directory; blank lines and lines starting with # are skipped. The tab's
 # panes are the zmx sessions <basename of dir>-p1 (left) and <basename of dir>-p2 (right), titled
 # <host>:<dir>.
+#
+# A pane connects with `ssh <host>/<dir>/<pane>`, which ~/.ssh/config turns into attaching to the
+# session, so the same command works by hand in any terminal. That takes a `Match originalhost */*`
+# block with the remote command, and a `<host>/*` pattern on each host's `Host` line:
+#
+#   Host gb1 gb1/*
+#       HostName gb1.example.com
+#       ForwardAgent yes
+#
+#   Match originalhost */*
+#       RequestTTY yes
+#       RemoteCommand r=$(echo %n | cut -d/ -f2-); d=$(dirname "$r"); s=$(basename "$d")-$(basename "$r"); a="$XDG_RUNTIME_DIR"; [ -n "$a" ] || a="$HOME/.ssh"; a="$a/zmx-agent"; if [ -S "$SSH_AUTH_SOCK" ]; then mkdir -p -m 700 "$a" && ln -sfn "$SSH_AUTH_SOCK" "$a/$s" && export SSH_AUTH_SOCK="$a/$s"; fi; cd ~/"$d" && exec zmx attach "$s"
+#
+# The session's shell keeps the SSH_AUTH_SOCK it started with, but each connection forwards the
+# agent to a socket of its own that goes away with it. So the remote command gives the session a
+# link, $XDG_RUNTIME_DIR/zmx-agent/<session>, as its SSH_AUTH_SOCK, and points the link at the
+# connection's own socket; commands already running in the session reach the new agent too. ssh
+# expands ${...} in a RemoteCommand itself, so the command has no braces.
 #
 # Each layout is its own Ghostty instance, a single-instance GTK application with the app ID
 # io.github.philiptaron.GhosttyLayout.<layout>, so its window is told apart from other Ghostty
@@ -87,35 +105,24 @@ layout_pane() {
   ((ok == 0)) || printf 'ghostty-layout: the layout stops here, as Ghostty refused\n' >&2
 
   if [[ $side == --left ]]; then
-    pane "$host" "$dir" "${dir##*/}-p1"
+    pane "$host" "$dir" p1
   else
-    pane "$host" "$dir" "${dir##*/}-p2"
+    pane "$host" "$dir" p2
   fi
 }
 
-# Attach to the zmx session on the host, made in ~/<dir> if it's new. When ssh fails, the connection
-# dropped or never came up, so offer to connect again rather than close.
-#
-# The session's shell keeps the SSH_AUTH_SOCK it started with, but each connection forwards the
-# agent to a socket of its own that goes away with it. So the session is given a link,
-# $XDG_RUNTIME_DIR/zmx-agent/<session>, as its SSH_AUTH_SOCK, and each connection to it points the
-# link at its own socket. Commands that are already running in the session reach the new agent too.
+# Attach to the pane's zmx session through ~/.ssh/config, made in ~/<dir> if it's new. When ssh
+# fails, the connection dropped or never came up, so offer to connect again rather than close.
 pane() {
-  local host=$1 dir=$2 session=$3 status agent remote
+  local host=$1 dir=$2 pane=$3 status
   check_word host "$host"
   check_word directory "$dir"
-  check_word session "$session"
-
-  # $agent is expanded on the host; check_word keeps $session free of anything that needs quoting.
-  agent="\${XDG_RUNTIME_DIR:-\$HOME/.ssh}/zmx-agent/$session"
-  remote="if [ -S \"\$SSH_AUTH_SOCK\" ]; then"
-  remote+=" mkdir -p -m 700 \"\${XDG_RUNTIME_DIR:-\$HOME/.ssh}/zmx-agent\""
-  remote+=" && ln -sfn \"\$SSH_AUTH_SOCK\" \"$agent\" && export SSH_AUTH_SOCK=\"$agent\"; fi"
-  remote+="; cd ~/$dir && exec zmx attach $session"
+  check_word pane "$pane"
+  [[ $host != */* && $pane != */* ]] || die "host '$host' and pane '$pane' may not have a /"
 
   while true; do
     status=0
-    ssh -t "$host" "$remote" || status=$?
+    ssh "$host/$dir/$pane" || status=$?
     ((status != 0)) || exit 0
     printf '\n[ssh to %s exited with %d; Enter connects again, Ctrl-D closes]\n' "$host" "$status"
     read -r || exit 0
@@ -174,13 +181,13 @@ pane)
     layout_pane "$@"
     ;;
   *)
-    (($# == 4)) || die "usage: ghostty-layout pane <host> <dir> <session>"
+    (($# == 4)) || die "usage: ghostty-layout pane <host> <dir> <pane>"
     shift
     pane "$@"
     ;;
   esac
   ;;
 *)
-  die "usage: ghostty-layout open <layout> | pane <host> <dir> <session>"
+  die "usage: ghostty-layout open <layout> | pane <host> <dir> <pane>"
   ;;
 esac
