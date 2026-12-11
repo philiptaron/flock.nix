@@ -40,10 +40,11 @@ in
     };
   };
 
-  # Use DHCP to configure Ethernet devices.
+  # Use DHCP on the onboard Ethernet port, which is cabled to the modem. Only that port: boot
+  # waits for every link a .network matches to come up, so a second port with no cable in it would
+  # hold back network-online.target, and Tailscale with it, for 2 minutes.
   systemd.network.networks."ether-uses-dhcp" = {
-    matchConfig.Type = "ether";
-    matchConfig.Name = "e*";
+    matchConfig.Name = "enp14s0";
     networkConfig.DHCP = "yes";
     # Skip IPv6 duplicate address detection. networkd doesn't count the link as configured until
     # its link-local address passes it, which took until 1.3 s after carrier, 0.4 s after the DHCP
