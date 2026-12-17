@@ -549,7 +549,9 @@ func pullRequests(diff, old, new, store string) (string, []string) {
 	if oldRev == newRev || len(packages) == 0 {
 		return revs, nil
 	}
-	log, err := output("git", "-C", store, "log", "--format=%s", revs)
+	// The h store holds many repositories, so a short revision can name another's tree, which git
+	// log would walk to no commits at all; ^{commit} has it name a commit or fail.
+	log, err := output("git", "-C", store, "log", "--format=%s", oldRev+"^{commit}.."+newRev+"^{commit}")
 	if err != nil {
 		fmt.Printf("The h store doesn't have nixpkgs %s, so there are no pull requests to show.\n", revs)
 		return revs, nil
