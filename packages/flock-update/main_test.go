@@ -116,14 +116,33 @@ func TestSizeTable(t *testing.T) {
 	}
 }
 
-func TestDescribed(t *testing.T) {
+func TestDescription(t *testing.T) {
 	names := []string{"mimas", "zebul"}
 	bare := "flake.nix: update the lockfile\n\nFlake lock file updates:\n\n• Updated input 'nixpkgs':\n"
-	if described(bare, names) {
-		t.Errorf("described(%q) = true, want false", bare)
+	for _, c := range []struct {
+		message string
+		start   int
+		built   bool
+	}{
+		{bare, -1, false},
+		{bare + "\nmimas's derivations:\n  Version changes:\n\nzebul's derivations:\n", len(bare) + 1, false},
+		{bare + "\n| Host  |\n\nmimas:\n  Version changes:\n\nzebul:\n", len(bare) + 1, true},
+		{bare + "\nzebul:\n  Version changes:\n", len(bare) + 1, true},
+	} {
+		start, built := description(c.message, names)
+		if start != c.start || built != c.built {
+			t.Errorf("description(%q) = %d, %t, want %d, %t", c.message, start, built, c.start, c.built)
+		}
 	}
-	full := bare + "\nzebul:\n  Version changes:\n"
-	if !described(full, names) {
-		t.Errorf("described(%q) = false, want true", full)
+}
+
+func TestRevision(t *testing.T) {
+	for _, path := range []string{
+		"/nix/store/7dzqsxjrrz79b9mgx16xw7bk8df56slx-nixos-system-zebul-27.05.20261203.9166c1c",
+		"/nix/store/vdmlh1nxnlvpl44cnzinlll76m0ql2mk-nixos-system-zebul-27.05.20261203.9166c1c.drv",
+	} {
+		if got := revision(path); got != "9166c1c" {
+			t.Errorf("revision(%q) = %q, want 9166c1c", path, got)
+		}
 	}
 }

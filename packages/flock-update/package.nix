@@ -1,5 +1,5 @@
-# `flock-update` updates flake.lock, says what that changes on each host, and switches them all to
-# it. See main.go.
+# `flock-update` updates flake.lock and says what that changes on each host; `flock-update apply`
+# also switches them all to it. See main.go.
 {
   buildGoModule,
   colmena,
@@ -48,7 +48,7 @@ buildGoModule {
   '';
 
   meta = {
-    description = "Update flake.lock, diff each host's system, and switch them to it";
+    description = "Update flake.lock, diff each host's system, and switch them to it with apply";
     mainProgram = "flock-update";
     platforms = lib.platforms.linux;
   };
