@@ -52,6 +52,11 @@ rustPlatform.buildRustPackage (finalAttrs: {
   #   graphical-session.target, so xdg-desktop-portal 1.21 and later starts.
   # - The build can name the Xwayland Canoe starts (CANOE_XWAYLAND_DIR), so Xwayland stays off the
   #   PATH of the programs Canoe launches.
+  # - Canoe draws its own cursors, in the style of Windows 3.x, when nothing names a cursor theme.
+  # - Canoe runs the programs it starts in systemd scopes of their own, and has a launcher of its
+  #   own (`canoe launcher`) that lists Log Out, Power Off and Reboot after the applications.
+  # - Windows close with Alt+F4 rather than Super+W, and windows that can't be resized open in the
+  #   middle of their monitor.
   # - Canoe has edge resistance: while a window is moved or resized, its edges stop at the edges
   #   of the screen, of bars and of each monitor, and go on after 20 more pixels.
   # - Double-clicking a window edge grows the window to that edge of its monitor, up to any bar
