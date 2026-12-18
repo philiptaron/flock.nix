@@ -1,5 +1,6 @@
 {
-  # `age` is a simple file encryption tool with small explicit keys.
+  # `age` is a simple file encryption tool with small explicit keys. Its `age-plugin-tagpq` is how
+  # `sops` encrypts to the YubiKeys' post-quantum `age1tagpq1` recipients.
   # https://age-encryption.org/
   age,
 
