@@ -61,11 +61,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
   #   of the screen, of bars and of each monitor, and go on after 20 more pixels.
   # - Double-clicking a window edge grows the window to that edge of its monitor, up to any bar
   #   there. Double-clicking a corner grows both of its edges.
+  # - Fullscreen windows are drawn in stack order, so a window raised over one (the launcher, a
+  #   dialog) shows over it, and focusing another window no longer takes it out of fullscreen.
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "canoe";
-    rev = "d45fcd4bf0b4a59d7cd2a4708ee54a239814b921";
-    hash = "sha256-gqQGefSjrSqFvfQDMoo++vUC6G327E34xYhqh93wiaw=";
+    rev = "c92ed49a21785e04aca92a6d37244754a230fd87";
+    hash = "sha256-/Z5vDk4yykAJxEkyYrE4WZoaaz2133rtA4LS+57IMxM=";
   };
 
   cargoHash = "sha256-9yXyrxpK4N9xvTqrxLiALd9Fz/nM00wzUi2iQotDyow=";
