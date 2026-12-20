@@ -42,7 +42,7 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "canoe";
-  version = "0.7.0-unstable-2026-12-17";
+  version = "0.7.0-unstable-2026-12-19";
 
   # What the fork carries on upstream's main:
   # - Canoe keeps the mode the console left on the monitor, so its first frame is a page flip
@@ -63,11 +63,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
   #   there. Double-clicking a corner grows both of its edges.
   # - Fullscreen windows are drawn in stack order, so a window raised over one (the launcher, a
   #   dialog) shows over it, and focusing another window no longer takes it out of fullscreen.
+  # - Desktop icon labels turn white over a dark backdrop or black over a light one, where the
+  #   theme's text color wouldn't read, such as an icon raised over a dark terminal.
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "canoe";
-    rev = "c92ed49a21785e04aca92a6d37244754a230fd87";
-    hash = "sha256-/Z5vDk4yykAJxEkyYrE4WZoaaz2133rtA4LS+57IMxM=";
+    rev = "2b9bd99bac21c5c6f721423a75c3048b68ba6c02";
+    hash = "sha256-epuXnTk2T+4zNYCbmHRgAOD0cOSFx+Syhozm0NalMlE=";
   };
 
   cargoHash = "sha256-9yXyrxpK4N9xvTqrxLiALd9Fz/nM00wzUi2iQotDyow=";
