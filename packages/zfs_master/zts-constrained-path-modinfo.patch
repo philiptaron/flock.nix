@@ -9,10 +9,10 @@ zarcsummary -d runs /sbin/modinfo. On NixOS, where nothing lives in /sbin, it ru
  1 file changed, 1 insertion(+)
 
 diff --git a/tests/zfs-tests/include/commands.cfg b/tests/zfs-tests/include/commands.cfg
-index 37d4a06e79d60..f7e2f5659c1e3 100644
+index 5703f94ea48dbc..91dda76c825b64 100644
 --- a/tests/zfs-tests/include/commands.cfg
 +++ b/tests/zfs-tests/include/commands.cfg
-@@ -147,6 +147,7 @@ export SYSTEM_FILES_LINUX='attr
+@@ -148,6 +148,7 @@ export SYSTEM_FILES_LINUX='attr
      lsblk
      lscpu
      lsmod

@@ -10,7 +10,7 @@ Subject: [PATCH] ZTS: run pyzfs_unittest with a PYTHONPATH filled in by the
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/tests/zfs-tests/tests/functional/pyzfs/pyzfs_unittest.ksh.in b/tests/zfs-tests/tests/functional/pyzfs/pyzfs_unittest.ksh.in
-index b9c144a3705ce..fce183d196abc 100755
+index b9c144a3705ce5..fce183d196abc2 100755
 --- a/tests/zfs-tests/tests/functional/pyzfs/pyzfs_unittest.ksh.in
 +++ b/tests/zfs-tests/tests/functional/pyzfs/pyzfs_unittest.ksh.in
 @@ -37,7 +37,7 @@ log_assert "Verify the nvlist and libzfs_core Python unittest run successfully"

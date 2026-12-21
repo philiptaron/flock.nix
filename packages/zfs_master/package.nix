@@ -17,9 +17,9 @@
 { lib, pkgs }:
 
 let
-  rev = "a128b8a075b5b13c737e56914cd7043bd3e9ebf8";
-  date = "2026-10-25";
-  hash = "sha256-Dsxl3YNZ7qoi2VJ4Hac1TctU8UFVEG8g5yWcQS1l8Xw=";
+  rev = "6afc5ec4ffbeb3361799fd0d9beebfaf781c0397";
+  date = "2026-12-21";
+  hash = "sha256-Ui09ovTYkV4ET05Ij1XNfJVf8HVRnA10cMU2qgKLD6o=";
   kernelMax = "7.3";
 
   generic = "${pkgs.path}/pkgs/os-specific/linux/zfs/generic.nix";

@@ -9,7 +9,7 @@ create_object_with_num removed each file that missed the wanted object number, w
  1 file changed, 17 insertions(+), 14 deletions(-)
 
 diff --git a/tests/zfs-tests/tests/functional/rsend/send_encrypted_freeobjects.ksh b/tests/zfs-tests/tests/functional/rsend/send_encrypted_freeobjects.ksh
-index 021c4c2b63071..59e30c8289cf1 100755
+index 3a283a5f25c39c..8870b3cfcbb71d 100755
 --- a/tests/zfs-tests/tests/functional/rsend/send_encrypted_freeobjects.ksh
 +++ b/tests/zfs-tests/tests/functional/rsend/send_encrypted_freeobjects.ksh
 @@ -37,25 +37,28 @@

@@ -9,11 +9,11 @@ They need the debug condense type, which only debug builds have. OpenZFS CI alwa
  1 file changed, 8 insertions(+)
 
 diff --git a/tests/test-runner/bin/zts-report.py.in b/tests/test-runner/bin/zts-report.py.in
-index ae854c47b0549..9a79ac64211d6 100755
+index a25691ffd07679..faee3f82c6a3d5 100755
 --- a/tests/test-runner/bin/zts-report.py.in
 +++ b/tests/test-runner/bin/zts-report.py.in
-@@ -212,6 +212,14 @@ elif sys.platform.startswith('linux'):
-         'cli_root/zfs_unshare/zfs_unshare_002_pos': ['SKIP', na_reason],
+@@ -189,6 +189,14 @@ if sys.platform.startswith('freebsd'):
+         'uncached/uncached_dontcache': ['SKIP', na_reason],
      })
  
 +#
