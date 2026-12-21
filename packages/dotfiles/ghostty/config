@@ -6,13 +6,10 @@
 config-file = ?linux
 config-file = ?macos
 
-# Font settings - use Berkeley Mono with Noto Sans Symbols 2 fallback for ⏱⏵⏸
-font-family = "TX-02"
+# Baseline Mono is flock.nix's own build of Iosevka (packages/baseline-mono). Noto Sans Symbols 2 has
+# the symbols that it lacks.
+font-family = "Baseline Mono"
 font-family = "Noto Sans Symbols 2"
-font-style = "Condensed"
-font-style-bold = "Bold Condensed"
-font-style-bold-italic = "Bold Condensed Oblique"
-font-style-italic = "Condensed Oblique"
 
 # I prefer a small font size while my eyes can still see it.
 font-size = 10
@@ -28,8 +25,8 @@ cursor-style-blink = true
 window-padding-x = 9
 window-padding-y = 9
 
-# Ghostty default is too heavy
-adjust-underline-thickness = -2
+# Box drawing takes its thickness from the font's underline, a single pixel here, which is too light.
+adjust-box-thickness = 1
 
 # I like a 4:1 aspect ratio for new windows. Good for screensharing on Zoom.
 window-width = 240
