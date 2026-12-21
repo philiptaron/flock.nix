@@ -1,11 +1,11 @@
 { pkgs, ... }:
 
-# We're all in on Google's `noto` (NO TOfu) fonts.
+# We're all in on Google's `noto` (NO TOfu) fonts, except for monospace, where our own comes first.
 {
   fonts = {
     enableDefaultPackages = false;
     packages = [
-      pkgs.TX-02
+      pkgs.baseline-mono
       pkgs.noto-fonts
       pkgs.noto-fonts-cjk-sans
       pkgs.noto-fonts-cjk-serif
@@ -17,7 +17,10 @@
     fontconfig.defaultFonts = {
       serif = [ "Noto Serif" ];
       sansSerif = [ "Noto Sans" ];
-      monospace = [ "Noto Sans Mono" ];
+      monospace = [
+        "Baseline Mono"
+        "Noto Sans Mono"
+      ];
       emoji = [ "Noto Color Emoji" ];
     };
   };
