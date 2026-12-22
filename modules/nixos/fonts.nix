@@ -6,6 +6,7 @@
     enableDefaultPackages = false;
     packages = [
       pkgs.baseline-mono
+      pkgs.baseline-mono-text
       pkgs.noto-fonts
       pkgs.noto-fonts-cjk-sans
       pkgs.noto-fonts-cjk-serif
@@ -18,7 +19,7 @@
       serif = [ "Noto Serif" ];
       sansSerif = [ "Noto Sans" ];
       monospace = [
-        "Baseline Mono"
+        "Baseline Mono Text"
         "Noto Sans Mono"
       ];
       emoji = [ "Noto Color Emoji" ];
