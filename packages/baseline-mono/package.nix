@@ -4,7 +4,8 @@
 # The variants and most of the metrics started as Ioskeley Mono's
 # (https://github.com/ahatem/IoskeleyMono, OFL-1.1), made narrower, with a line height of 1.2 em.
 #
-# The patch makes the vulgar fractions as tall as the line.
+# The patches make the vulgar fractions as tall as the line and add the @, a small letter in a square
+# frame.
 { iosevka }:
 
 (iosevka.override {
@@ -59,7 +60,7 @@
       ascii-grave = "straight";
       ascii-single-quote = "straight";
       asterisk = "penta-mid";
-      at = "threefold";
+      at = "framed";
       b = "toothed-serifless";
       bar = "natural-slope";
       brace = "curly-flat-boundary";
@@ -171,10 +172,11 @@
   };
 }).overrideAttrs
   (old: {
-    # A patch we carry, from a commit in the `h` clone of be5invis/Iosevka.
+    # Patches we carry, from commits in the `h` clone of be5invis/Iosevka.
     # overlays/default.nix says how to change it.
     patches = old.patches or [ ] ++ [
       ./0001-Make-the-vulgar-fractions-as-tall-as-the-line.patch
+      ./0002-Add-an-that-is-a-small-letter-in-a-square-frame.patch
     ];
 
     # The same dependencies as nixpkgs' build, which would otherwise be fetched again under this
