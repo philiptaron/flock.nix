@@ -59,7 +59,7 @@
       ascii-grave = "straight";
       ascii-single-quote = "straight";
       asterisk = "penta-mid";
-      at = "fourfold";
+      at = "threefold";
       b = "toothed-serifless";
       bar = "natural-slope";
       brace = "curly-flat-boundary";
