@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Thu, 24 Dec 2026 08:28:53 -0800
+Subject: [PATCH] test(client): refuse connections on macOS too
+
+test_aiohttp_refused_connection_is_not_a_timeout connects to a port that's bound but not
+listening. Linux refuses that, but macOS drops the SYN without an answer, so the connection
+really times out, the client rightly raises APITimeoutError, and the test fails.
+
+Connect to the client end of an open connection instead. Both systems refuse that, and its port
+stays taken for as long as the test needs it.
+---
+ tests/test_client.py | 21 ++++++++++++---------
+ 1 file changed, 12 insertions(+), 9 deletions(-)
+
+diff --git a/tests/test_client.py b/tests/test_client.py
+index e3a98d05cbb09b..629a977dcedec8 100644
+--- a/tests/test_client.py
++++ b/tests/test_client.py
+@@ -2986,17 +2986,20 @@ class TestAsyncAnthropic:
+         )
+ 
+     async def test_aiohttp_refused_connection_is_not_a_timeout(self, async_client: AsyncAnthropic) -> None:
+-        with socket.socket() as socket_that_never_listens:
+-            socket_that_never_listens.bind(("127.0.0.1", 0))
+-            port = socket_that_never_listens.getsockname()[1]
++        # The client end of an open connection holds its port, so nothing else can listen there, and
++        # refuses connections to it. A socket that's bound but never listens only does on Linux: macOS
++        # doesn't answer, so connecting to it really does time out.
++        with socket.create_server(("127.0.0.1", 0)) as listener:
++            with socket.create_connection(listener.getsockname()) as client_end:
++                port = client_end.getsockname()[1]
+ 
+-            async with DefaultAioHttpClient() as http_client:
+-                client = async_client.with_options(
+-                    base_url=f"http://127.0.0.1:{port}", http_client=http_client, max_retries=0
+-                )
++                async with DefaultAioHttpClient() as http_client:
++                    client = async_client.with_options(
++                        base_url=f"http://127.0.0.1:{port}", http_client=http_client, max_retries=0
++                    )
+ 
+-                with pytest.raises(APIConnectionError) as exc_info:
+-                    await client.get("/foo", cast_to=httpx2.Response)
++                    with pytest.raises(APIConnectionError) as exc_info:
++                        await client.get("/foo", cast_to=httpx2.Response)
+ 
+         assert not isinstance(exc_info.value, APITimeoutError)
+ 
