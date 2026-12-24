@@ -5,7 +5,7 @@
   lib,
   makeWrapper,
   python3,
-  sox,
+  sox_ng,
   stdenvNoCC,
 }:
 
@@ -21,7 +21,7 @@ stdenvNoCC.mkDerivation {
   nativeBuildInputs = [
     makeWrapper
     (python3.withPackages (ps: [ ps.numpy ]))
-    sox
+    sox_ng
   ];
 
   buildPhase = ''
