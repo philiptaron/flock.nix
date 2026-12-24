@@ -6,9 +6,13 @@
 #
 # The patches make the vulgar fractions as tall as the line and add the @, a small letter in a square
 # frame.
-{ iosevka }:
+{ iosevka, nodejs }:
 
 (iosevka.override {
+  # nixpkgs builds Iosevka with the newest Node, now an alpha of 27, whose npm refuses the build's
+  # `--targets`. Node only runs the build; the fonts don't refer to it.
+  nodejs_latest = nodejs;
+
   set = "Baseline";
 
   privateBuildPlan = {
