@@ -12,6 +12,8 @@
       sshUser = "root";
       sshKey = "/home/philip/.ssh/personal_id_ed25519";
       maxJobs = 12;
+      # It's the only Mac here, so what needs this feature has nowhere else to build.
+      supportedFeatures = [ "big-parallel" ];
       # SHA256:s6zaphCWVFQyar/2uOcnSTE5LRUNGJqcdNWu9+6FKCI.
       publicHostKey = "c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUJFMmlJZHJMM3AzY2pSTWtvaXdSOW1UdzYxUkpkUUt5RzZValhTeTdlVTYK";
     }
