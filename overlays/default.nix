@@ -5,6 +5,9 @@
 # callPackage. A package that changes nixpkgs' <name> starts from `prev.<name>`, since asking for
 # <name> itself would get this package.
 #
+# Each python-packages/<name>/package.nix does the same for the Python package <name>, in every
+# Python's package set. It starts from `prev.<name>`, where `prev` is that set before this overlay.
+#
 # Names that nixpkgs points at one of several versions, which moves under us, are poisoned: using
 # one throws, so whatever takes it has to be given the version it means here, through its own
 # packages/<name>.
@@ -58,6 +61,15 @@ lib.mapAttrs (name: _: callPackage ../packages/${name}/package.nix) (
   )
 )
 // {
+  pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+    (
+      _: pythonPrev:
+      lib.mapAttrs (name: _: import ../python-packages/${name}/package.nix { prev = pythonPrev; }) (
+        builtins.readDir ../python-packages
+      )
+    )
+  ];
+
   nix = poison "nix" "`nixVersions.*`";
   zfs = poison "zfs" "`zfs_2_*` or `zfs_master`";
 }
