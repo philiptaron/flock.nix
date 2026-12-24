@@ -14,7 +14,7 @@
   pipewire,
   runCommand,
   sound-theme-freedesktop,
-  sox,
+  sox_ng,
   symlinkJoin,
   writeShellApplication,
 }:
@@ -28,7 +28,7 @@ let
       jq
       libnotify
       pipewire
-      sox
+      sox_ng
     ];
     runtimeEnv.SOUNDS = "${sound-theme-freedesktop}/share/sounds/freedesktop/stereo";
     text = builtins.readFile ./sound-test.sh;
