@@ -33,4 +33,10 @@
   # Scrub monthly; TRIM weekly (`services.zfs.trim`, on by default), with the pool's `autotrim`
   # off (see install.sh).
   services.zfs.autoScrub.enable = true;
+
+  # There's no screen or keyboard here to get out of a hang with. Have the board's watchdog reset it when
+  # systemd hasn't answered for 30 s, because it or the kernel froze, and have the kernel reboot 30 s after
+  # a panic instead of staying there.
+  systemd.settings.Manager.RuntimeWatchdogSec = "30s";
+  boot.kernelParams = [ "panic=30" ];
 }
