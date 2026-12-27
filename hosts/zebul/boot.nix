@@ -25,6 +25,10 @@
   # Limine sees Secure Boot as off.
   boot.loader.limine.enableEditor = true;
 
+  # /boot is 1.9 GB, and with every driver built into the kernel and the GPU's firmware in the initrd, a
+  # generation can take 115 MB of it.
+  boot.loader.limine.maxGenerations = 10;
+
   # Show the generation menu briefly; the default 5s was the single largest
   # software-controlled chunk of boot time.
   boot.loader.timeout = 1;
