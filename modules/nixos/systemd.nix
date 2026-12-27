@@ -2,6 +2,10 @@
 { config, ... }:
 
 {
+  # The systemd built for the kernel that runs it (kernel-packages/systemd): its BPF programs are compiled
+  # against that kernel's types.
+  systemd.package = config.boot.kernelPackages.systemd;
+
   # PID 1 rate limits its watch on the mount table, by default to 5 events a second, and starts no
   # mount while the limit is in effect. Its own early mounts use up the 5 at once, so what comes next
   # waits until a second after the first of them: 0.7 s for zebul's root, and on mimas 0.6 s for /sysroot,

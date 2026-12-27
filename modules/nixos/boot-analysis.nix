@@ -5,14 +5,14 @@
 # timing views, the unit plot, the journal, and enough identifying context to
 # /var/log/boot-analysis/<timestamp>-<boot-id>/ so that any two generations
 # can be compared after the fact. `latest` always points at the newest one.
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 let
   capture = pkgs.writeShellApplication {
     name = "boot-analysis-capture";
     runtimeInputs = [
       pkgs.coreutils
-      pkgs.systemd
+      config.systemd.package
     ];
     text = ''
       export SYSTEMD_PAGER=
