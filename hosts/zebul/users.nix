@@ -24,7 +24,9 @@
           "wheel"
           "wireshark"
         ];
+        hashedPasswordFile = "/var/lib/secrets/philip.crypt";
       };
+      root.hashedPasswordFile = "/var/lib/secrets/root.crypt";
     }
   ];
   users.groups = lib.mapAttrs (_: gid: { inherit gid; }) {
@@ -38,4 +40,11 @@
     tss = 988;
     wireshark = 987;
   };
+
+  # The passwords' hashes are in root-only files, since this repo is public. Userborn copies them to
+  # /etc/shadow each time it runs, so what `passwd` set wouldn't last; without mutable users,
+  # /etc/shadow is read-only and it fails instead. To change a password:
+  #   h=$(mkpasswd) && echo "$h" | sudo install -m 0600 /dev/stdin /var/lib/secrets/philip.crypt
+  #   sudo systemctl restart userborn
+  users.mutableUsers = false;
 }
