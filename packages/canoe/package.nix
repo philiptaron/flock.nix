@@ -46,7 +46,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   # What the fork carries on upstream's main:
   # - Canoe keeps the mode the console left on the monitor, so its first frame is a page flip
-  #   rather than a modeset: zebul's console runs at 175Hz (`video=` in hosts/zebul/boot.nix), and
+  #   rather than a modeset: zebul's console runs at 160Hz (`video=` in hosts/zebul/boot.nix), and
   #   the monitor's preferred mode is 60Hz.
   # - Canoe's session runs it as the systemd user service canoe.service, which brings up
   #   graphical-session.target, so xdg-desktop-portal 1.21 and later starts.

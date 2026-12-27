@@ -97,14 +97,15 @@
   # to errors.
   boot.consoleLogLevel = 3;
 
-  # Request 175Hz refresh rate for when NVIDIA takes over from simpledrm.
+  # Request 160Hz refresh rate for when NVIDIA takes over from simpledrm. Canoe keeps the console's mode.
   # Limine sets the GOP resolution (3840x1600), these params set the refresh rate.
-  # The LG 38GL950G EDID has 60Hz as preferred, but we want 175Hz.
+  # The LG 38GL950G EDID has 60Hz as preferred. It goes up to 175Hz, but 8 bits per color don't fit
+  # the DisplayPort link at that rate, and the driver sends 6. At 160Hz it sends 8.
   # The connector may appear as DP-1, DP-2, or DP-3 depending on GPU port.
   boot.kernelParams = [
-    "video=DP-1:3840x1600@175"
-    "video=DP-2:3840x1600@175"
-    "video=DP-3:3840x1600@175"
+    "video=DP-1:3840x1600@160"
+    "video=DP-2:3840x1600@160"
+    "video=DP-3:3840x1600@160"
     # Don't set the IOMMU up to deliver interrupts straight to virtual machines, which is for a PCI device
     # passed through to one. Starting that polls the hardware for up to 45 ms, before the GPU's driver starts.
     "amd_iommu_intr=legacy"
