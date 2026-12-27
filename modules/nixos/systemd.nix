@@ -19,4 +19,9 @@
     SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_INTERVAL_SEC = "100ms";
     SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_BURST = "5";
   };
+
+  # No swap partition, and no zvol on mimas either: swap on one can deadlock under memory pressure.
+  # Compressed swap in RAM gives systemd-oomd a memory-pressure signal; without any swap it logs "memory
+  # pressure usage will be degraded".
+  zramSwap.enable = true;
 }

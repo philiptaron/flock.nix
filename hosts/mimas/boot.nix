@@ -28,9 +28,4 @@
   # The initrd is systemd-based. If the pool won't import, drop to a root shell instead of
   # hanging, to `zpool import` by hand.
   boot.initrd.systemd.emergencyAccess = true;
-
-  # No swap partition or zvol (swap on a zvol can deadlock under memory pressure). Compressed swap
-  # in RAM gives systemd-oomd a memory-pressure signal.
-  swapDevices = [ ];
-  zramSwap.enable = true;
 }
