@@ -1,24 +1,12 @@
-# Baseline Mono for everywhere but the terminal: as wide as most monospace fonts, with taller letters.
-# Web pages set code at 11 or 12 pixels with such fonts in mind, and there Baseline Mono's lowercase
-# rounds down to a pixel shorter than theirs.
+# Baseline Mono Text: Baseline Mono for everywhere but the terminal, wider and with taller letters.
 { baseline-mono }:
 
-baseline-mono.override (old: {
-  set = "BaselineText";
+baseline-mono.overrideAttrs (prev: {
+  pname = "baseline-mono-text";
+  cut = prev.cut.override { set = "BaselineText"; };
+  symbols = [ ];
 
-  privateBuildPlan = old.privateBuildPlan // {
-    family = "Baseline Mono Text";
-
-    widths.Normal = old.privateBuildPlan.widths.Normal // {
-      shape = 600;
-    };
-
-    metricOverride = old.privateBuildPlan.metricOverride // {
-      xHeight = 550;
-      cap = 710;
-      ascender = 755;
-      sb = 85;
-      leading = 1300;
-    };
+  meta = prev.meta // {
+    description = "Monospace font for web pages and editors, cut from Iosevka";
   };
 })
