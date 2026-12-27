@@ -22,12 +22,12 @@
     ../../modules/nixos/kernel-debug
     ../../modules/nixos/lucent.nix
     ../../modules/nixos/nix.nix
+    ../../modules/nixos/nixos-init.nix
     ../../modules/nixos/sound.nix
     ../../modules/nixos/ssh.nix
     ../../modules/nixos/tmp-per-boot.nix
     ../../modules/nixos/pki
     ../../modules/nixos/profiles.nix
-    ../../modules/nixos/userborn.nix
     ../../modules/nixos/wayshot.nix
     ../../modules/nixos/yubikey
     ../../modules/nixos/zoom.nix

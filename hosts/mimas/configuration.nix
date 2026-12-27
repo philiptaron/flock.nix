@@ -19,9 +19,9 @@
     # Reusable modules from modules/nixos/
     ../../modules/nixos/bash.nix
     ../../modules/nixos/nix.nix
+    ../../modules/nixos/nixos-init.nix
     ../../modules/nixos/ssh.nix
     ../../modules/nixos/terminfo.nix
-    ../../modules/nixos/userborn.nix
 
     # Mimas-specific modules
     ./boot.nix
