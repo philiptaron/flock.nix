@@ -26,6 +26,11 @@
     SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_BURST = "5";
   };
 
+  # networkd isn't done with a link, and so the machine isn't online, before the link has its own IPv6
+  # address. The kernel holds that back for up to 1 s at random, and 1 s more to ask if another machine has
+  # it. The address is made from the MAC address, or at random, so none does: don't ask, on any interface.
+  boot.kernel.sysctl."net.ipv6.conf.*.accept_dad" = 0;
+
   # No swap partition, and no zvol on mimas either: swap on one can deadlock under memory pressure.
   # Compressed swap in RAM gives systemd-oomd a memory-pressure signal; without any swap it logs "memory
   # pressure usage will be degraded".

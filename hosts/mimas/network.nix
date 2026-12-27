@@ -25,13 +25,8 @@
   systemd.network.wait-online.anyInterface = true;
 
   # Tailscale waits for that, and has to: when it starts before there's a network, it can take over DNS and
-  # not get it working again (https://github.com/NixOS/nixpkgs/issues/527403). It only needs IPv4. But
-  # networkd isn't done with a link before the link has its own IPv6 address, and the kernel holds that back
-  # for up to 1 s at random, and 1 s more to ask if another machine has it. The address is made from the
-  # MAC address, so none does: don't ask.
+  # not get it working again (https://github.com/NixOS/nixpkgs/issues/527403). It only needs IPv4.
   systemd.network.wait-online.extraArgs = [ "--ipv4" ];
-  boot.kernel.sysctl."net.ipv6.conf.enp86s0.accept_dad" = 0;
-  boot.kernel.sysctl."net.ipv6.conf.wlan0.accept_dad" = 0;
 
   # Join the tailnet (`tailscale up` once, after the first boot).
   services.tailscale.enable = true;
