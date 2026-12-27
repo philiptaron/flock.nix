@@ -9,16 +9,47 @@
 # unchanged, so without identities this is h as it comes. The NixOS module (modules/nixos/h.nix)
 # and the darwin bundle give them.
 {
-  inputs,
   lib,
+  rustPlatform,
+  fetchFromGitHub,
+  bashInteractive,
+  git,
   makeWrapper,
   runCommand,
-  stdenv,
+  zsh,
 }:
 
 let
-  inherit (stdenv.hostPlatform) system;
-  h = inputs.h.packages.${system}.default;
+  # This follows the recipe in h's own flake.nix.
+  h = rustPlatform.buildRustPackage (finalAttrs: {
+    pname = "h";
+    version = "0.4.0";
+
+    src = fetchFromGitHub {
+      owner = "philiptaron";
+      repo = "h";
+      tag = "v${finalAttrs.version}";
+      hash = "sha256-jJdb9SNOVf4FNKzZO1LPq4N5cIhXtKB30L8xVpSQWrI=";
+    };
+
+    cargoHash = "sha256-wwOkw9dsi5p8xz4y1qicKtfDtcmz2EuGtREPtE5CNGQ=";
+
+    nativeCheckInputs = [
+      bashInteractive
+      git
+      zsh
+    ];
+
+    # The tests serve a mock GitHub API on 127.0.0.1, which the macOS sandbox forbids without this.
+    __darwinAllowLocalNetworking = true;
+
+    meta = {
+      description = "Fast shell navigation for projects, with a shared git object store";
+      homepage = "https://github.com/philiptaron/h";
+      license = lib.licenses.mit;
+      mainProgram = "h";
+    };
+  });
 
   wrap = name: identity: ''
     makeWrapper ${h}/bin/h $out/bin/${name} \

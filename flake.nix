@@ -5,11 +5,6 @@
   inputs.nixpkgs.url = "github:NixOS/nixpkgs";
   inputs.systems.url = "github:nix-systems/default";
 
-  # My version of the h tool
-  inputs.h.url = "github:philiptaron/h";
-  inputs.h.inputs.nixpkgs.follows = "nixpkgs";
-  inputs.h.inputs.systems.follows = "systems";
-
   # Colmena deploys the NixOS systems; its flake gives `lib.makeHive`. The tool is nixpkgs' colmena,
   # which packages/colmena holds to this same release.
   inputs.colmena.url = "github:nix-community/colmena/v0.6.0";
