@@ -2,8 +2,9 @@
 #
 # Releases trail new kernels by months, but master gains support during the kernel's release
 # candidates and declares it in META within days of the release. This builds nixpkgs' own recipe
-# (generic.nix) at a master commit, so the result drops into `boot.zfs.package`, and
-# `passthru.kernelModule kernelPackages` builds the matching `boot.zfs.modulePackage`.
+# (generic.nix) at a master commit, so the result drops into `boot.zfs.package`. Its driver comes from
+# the same commit, either way: `passthru.kernelModule kernelPackages` builds the matching
+# `boot.zfs.modulePackage`, and `passthru.builtinPatches` gives the patches that build it into a kernel.
 #
 # Create pools with `-o compatibility=openzfs-2.4` and never run a bare `zpool upgrade`. Then any
 # 2.4 release can import them, and this package can go once a release supports the kernel.
@@ -82,6 +83,31 @@ let
           lib.concatStringsSep "\n" kept;
       });
 
+  # The boot.kernelPatches that add ZFS to a kernel's source, to build it in with CONFIG_ZFS=y. `kernel`
+  # is nixpkgs' kernel of the version to patch and `configfile` the config it will be built with:
+  # ./builtin.nix says why it needs them. The other patches are from commits in the `h` clone of
+  # torvalds/linux.
+  builtinPatches =
+    { kernel, configfile }:
+    [
+      {
+        name = "fs: import OpenZFS";
+        patch = pkgs.callPackage ./builtin.nix {
+          zfs = userspace;
+          inherit kernel configfile;
+        };
+      }
+      {
+        name = "fs: zfs: Don't emit .eh_frame";
+        patch = ./builtin-no-eh_frame.patch;
+      }
+      # Only for a kernel with KASAN: with zstd 1.5.7, it doesn't link otherwise
+      {
+        name = "fs: zfs: Build with KASAN again";
+        patch = ./builtin-kasan.patch;
+      }
+    ];
+
   # nixpkgs deletes the installed test suite because it adds a runtime dependency on gcc. Keep it
   # in a separate build so the userspace that systems install stays as nixpkgs makes it.
   removeTests = "rm -rf $out/share/zfs/zfs-tests";
@@ -121,7 +147,12 @@ let
 
   zfs = userspace.overrideAttrs (old: {
     passthru = old.passthru // {
-      inherit kernelModule suite zts;
+      inherit
+        builtinPatches
+        kernelModule
+        suite
+        zts
+        ;
       tests = zts.areas;
     };
   });

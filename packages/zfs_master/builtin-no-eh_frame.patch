@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 12:36:08 -0800
+Subject: [PATCH] fs: zfs: Don't emit .eh_frame
+
+vmlinux has no place for it, so ld warns. asm/dwarf2.h selects
+.debug_frame instead.
+---
+ fs/zfs/Kbuild | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/fs/zfs/Kbuild b/fs/zfs/Kbuild
+index f7488972a2eb6d..cb83e6287975e4 100644
+--- a/fs/zfs/Kbuild
++++ b/fs/zfs/Kbuild
+@@ -196,6 +196,9 @@ $(addprefix $(obj)/icp/,$(ICP_OBJS) $(ICP_OBJS_X86) $(ICP_OBJS_X86_64) \
+ $(addprefix $(obj)/icp/,$(ICP_OBJS) $(ICP_OBJS_X86) $(ICP_OBJS_X86_64) \
+ 	$(ICP_OBJS_ARM64) $(ICP_OBJS_PPC_PPC64)) : ccflags-y += -I$(icp_include) -I$(zfs_include)/os/linux/spl -I$(zfs_include)
+ 
++# Use .debug_frame instead of .eh_frame
++$(addprefix $(obj)/icp/,$(ICP_OBJS_X86_64)) : asflags-y += -include asm/dwarf2.h
++
+ LUA_OBJS := \
+ 	lapi.o \
+ 	lauxlib.o \
