@@ -51,6 +51,7 @@
     ./sudo.nix
     ./swayimg.nix
     ./tpm2.nix
+    ./users.nix
     ./wayshot.nix
   ];
 }

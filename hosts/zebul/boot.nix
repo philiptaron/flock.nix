@@ -205,16 +205,4 @@
     LC_TELEPHONE = "en_US.UTF-8";
     LC_TIME = "en_US.UTF-8";
   };
-
-  # Define my user account.
-  users.users.philip = {
-    isNormalUser = true;
-    description = "Philip Taron";
-    extraGroups = [
-      "podman"
-      "tss"
-      "wheel"
-      "wireshark"
-    ];
-  };
 }
