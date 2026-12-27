@@ -1,0 +1,82 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 14:07:49 -0800
+Subject: [PATCH] fbcon: Let a driver hold off the deferred takeover
+
+For a driver that's about to replace the firmware's framebuffer.
+---
+ drivers/video/fbdev/core/fbcon.c | 30 +++++++++++++++++++++++++++++-
+ include/linux/console.h          |  3 +++
+ 2 files changed, 32 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/video/fbdev/core/fbcon.c b/drivers/video/fbdev/core/fbcon.c
+index 57ddb950291efa..f0b9931fec5f39 100644
+--- a/drivers/video/fbdev/core/fbcon.c
++++ b/drivers/video/fbdev/core/fbcon.c
+@@ -68,6 +68,7 @@
+ #include <linux/panic.h>
+ #include <linux/pci.h>
+ #include <linux/printk.h>
++#include <linux/semaphore.h>
+ #include <linux/slab.h>
+ #include <linux/fb.h>
+ #include <linux/vt_kern.h>
+@@ -3395,10 +3396,34 @@ static struct attribute *fbcon_device_attrs[] = {
+ 
+ ATTRIBUTE_GROUPS(fbcon_device);
+ 
++static DEFINE_SEMAPHORE(fbcon_takeover_sem, 1);
++
++/* Keep fbcon off the screen, if it hasn't taken over yet */
++void fbcon_hold_takeover(void)
++{
++	down(&fbcon_takeover_sem);
++}
++EXPORT_SYMBOL_GPL(fbcon_hold_takeover);
++
++void fbcon_release_takeover(void)
++{
++	up(&fbcon_takeover_sem);
++}
++EXPORT_SYMBOL_GPL(fbcon_release_takeover);
++
++bool fbcon_takeover_deferred(void)
++{
++	return deferred_takeover;
++}
++EXPORT_SYMBOL_GPL(fbcon_takeover_deferred);
++
+ #ifdef CONFIG_FRAMEBUFFER_CONSOLE_DEFERRED_TAKEOVER
+ static void fbcon_register_existing_fbs(struct work_struct *work)
+ {
+-	int i;
++	int i, timeout;
++
++	/* Take over anyway if the holder hangs */
++	timeout = down_timeout(&fbcon_takeover_sem, 10 * HZ);
+ 
+ 	console_lock();
+ 
+@@ -3409,6 +3434,9 @@ static void fbcon_register_existing_fbs(struct work_struct *work)
+ 		do_fb_registered(fbcon_registered_fb[i]);
+ 
+ 	console_unlock();
++
++	if (!timeout)
++		up(&fbcon_takeover_sem);
+ }
+ 
+ static struct notifier_block fbcon_output_nb;
+diff --git a/include/linux/console.h b/include/linux/console.h
+index df23148987eeb5..83ed03b4700072 100644
+--- a/include/linux/console.h
++++ b/include/linux/console.h
+@@ -753,5 +753,8 @@ extern void console_init(void);
+ /* For deferred console takeover */
+ void dummycon_register_output_notifier(struct notifier_block *nb);
+ void dummycon_unregister_output_notifier(struct notifier_block *nb);
++void fbcon_hold_takeover(void);
++void fbcon_release_takeover(void);
++bool fbcon_takeover_deferred(void);
+ 
+ #endif /* _LINUX_CONSOLE_H */

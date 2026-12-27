@@ -107,6 +107,10 @@ in
   # What builds NVIDIA's driver into the kernel, from the zebul-7.3.11 branch of the Linux h clone. The
   # first gives a directory a list of what the kernel exports, which NVIDIA's conftest.sh asks about, by
   # building it after the others.
+  #
+  # The last three are for the boot. fbcon waits for nvidia-drm, so that the driver can start the GPU without
+  # the console lock, which PID 1 needs: it waited 1.35 s for that. fbcon starts on simpledrm if the driver
+  # fails, or after 10 s.
   ++
     map
       (patch: {
@@ -121,5 +125,8 @@ in
         ./nvidia/0005-gpu-nvidia-open-Link-the-files-the-modules-share-onc.patch
         ./nvidia/0006-gpu-nvidia-open-Let-the-driver-be-built-in.patch
         ./nvidia/0007-gpu-nvidia-open-Have-suspend-wait-while-the-built-in.patch
+        ./nvidia/0008-fbcon-Let-a-driver-hold-off-the-deferred-takeover.patch
+        ./nvidia/0009-gpu-nvidia-open-Start-fbcon-on-nvidia-drm.patch
+        ./nvidia/0010-gpu-nvidia-open-Don-t-make-init-wait-for-the-console.patch
       ];
 }

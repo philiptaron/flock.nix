@@ -1,0 +1,86 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 14:07:49 -0800
+Subject: [PATCH] gpu: nvidia-open: Start fbcon on nvidia-drm
+
+fbcon took over simpledrm just before nvidia-drm replaced it, so the
+console was resized twice. Hold it off until the driver has started.
+simpledrm is still there if that fails, or takes more than 10 s.
+---
+ drivers/gpu/nvidia-open/Kconfig |  2 ++
+ drivers/gpu/nvidia-open/start.c | 25 +++++++++++++++++--------
+ 2 files changed, 19 insertions(+), 8 deletions(-)
+
+diff --git a/drivers/gpu/nvidia-open/Kconfig b/drivers/gpu/nvidia-open/Kconfig
+index 16c2bfdde54f7d..fd921f3fee8ef0 100644
+--- a/drivers/gpu/nvidia-open/Kconfig
++++ b/drivers/gpu/nvidia-open/Kconfig
+@@ -3,12 +3,14 @@ config NVIDIA_OPEN
+ 	tristate "NVIDIA open GPU kernel modules"
+ 	depends on DRM && PCI && X86_64
+ 	depends on ACPI_VIDEO
++	depends on DRM_FBDEV_EMULATION
+ 	depends on DEVICE_PRIVATE && TRANSPARENT_HUGEPAGE
+ 	select CRYPTO_AEAD
+ 	select DRM_DISPLAY_HDCP_HELPER
+ 	select DRM_DISPLAY_HELPER
+ 	select DRM_KMS_HELPER
+ 	select DRM_TTM_HELPER
++	select FRAMEBUFFER_CONSOLE
+ 	select HMM_MIRROR
+ 	select MMU_NOTIFIER
+ 	select XZ_DEC
+diff --git a/drivers/gpu/nvidia-open/start.c b/drivers/gpu/nvidia-open/start.c
+index 5b6d134fa3745c..d95582abf8d75a 100644
+--- a/drivers/gpu/nvidia-open/start.c
++++ b/drivers/gpu/nvidia-open/start.c
+@@ -4,6 +4,7 @@
+  * wait for an initcall or an asynchronous probe.
+  */
+ 
++#include <linux/console.h>
+ #include <linux/err.h>
+ #include <linux/freezer.h>
+ #include <linux/init.h>
+@@ -29,18 +30,12 @@ static int nv_start_one(initcall_t init)
+ 	return ret;
+ }
+ 
+-static int nv_start(void *unused)
++static void nv_start_all(void)
+ {
+ 	int modeset;
+ 
+-	/*
+-	 * Make suspend wait for this. Don't use lock_system_sleep(): systemd calls
+-	 * reboot() early in boot, which takes the same lock.
+-	 */
+-	set_freezable();
+-
+ 	if (nv_start_one(nv_builtin_nvidia_init_module))
+-		return 0;
++		return;
+ 
+ 	modeset = nv_start_one(nv_builtin_nvkms_init);
+ 	nv_start_one(nv_builtin_uvm_init_entry);
+@@ -48,6 +43,20 @@ static int nv_start(void *unused)
+ 	/* Last, so that the rest is ready when the DRM device appears */
+ 	if (!modeset)
+ 		nv_start_one(nv_builtin_nv_linux_drm_init);
++}
++
++static int nv_start(void *unused)
++{
++	/*
++	 * Make suspend wait for this. Don't use lock_system_sleep(): systemd calls
++	 * reboot() early in boot, which takes the same lock.
++	 */
++	set_freezable();
++
++	/* fbcon starts on nvidia-drm, or on simpledrm if this fails or hangs */
++	fbcon_hold_takeover();
++	nv_start_all();
++	fbcon_release_takeover();
+ 
+ 	return 0;
+ }

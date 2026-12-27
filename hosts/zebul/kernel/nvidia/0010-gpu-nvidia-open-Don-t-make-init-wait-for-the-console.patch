@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 14:07:49 -0800
+Subject: [PATCH] gpu: nvidia-open: Don't make init wait for the console
+
+The driver holds the console lock for 1.5 s while the GPU starts, to keep
+fbcon from drawing. That isn't needed until fbcon takes over.
+---
+ drivers/gpu/nvidia-open/nvidia/nv.c | 17 ++++++++++++++++-
+ 1 file changed, 16 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/nvidia-open/nvidia/nv.c b/drivers/gpu/nvidia-open/nvidia/nv.c
+index 4a656762ac6bfa..099a6dba870856 100644
+--- a/drivers/gpu/nvidia-open/nvidia/nv.c
++++ b/drivers/gpu/nvidia-open/nvidia/nv.c
+@@ -1531,6 +1531,21 @@ void nv_set_init_on_probe(nv_state_t *nv)
+     nvl->init_on_probe = init_on_probe;
+ }
+ 
++/* Until fbcon takes over, nothing draws. The flag keeps RM off the console lock. */
++static NvBool nv_init_adapter(nvidia_stack_t *sp, nv_state_t *nv)
++{
++    NvBool sysmem_mapped_console = nv->sysmem_mapped_console;
++    NvBool ret;
++
++    if (fbcon_takeover_deferred())
++        nv->sysmem_mapped_console = NV_TRUE;
++
++    ret = rm_init_adapter(sp, nv);
++    nv->sysmem_mapped_console = sysmem_mapped_console;
++
++    return ret;
++}
++
+ /*
+  * Brings up the device on the first file open. Assumes nvl->ldata_lock is held.
+  */
+@@ -1681,7 +1696,7 @@ int nv_start_device(nv_state_t *nv, nvidia_stack_t *sp)
+         }
+     }
+ 
+-    if (!rm_init_adapter(sp, nv))
++    if (!nv_init_adapter(sp, nv))
+     {
+         NV_DEV_PRINTF(NV_DBG_ERRORS, nv,
+                       "rm_init_adapter failed, device minor number %d\n",
