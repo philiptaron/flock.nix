@@ -25,6 +25,7 @@
     ../../modules/nixos/nixos-init.nix
     ../../modules/nixos/sound.nix
     ../../modules/nixos/ssh.nix
+    ../../modules/nixos/systemd.nix
     ../../modules/nixos/tmp-per-boot.nix
     ../../modules/nixos/pki
     ../../modules/nixos/profiles.nix

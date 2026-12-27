@@ -1,0 +1,22 @@
+# Settings of systemd itself, and of what it starts at every boot, for every host.
+{
+  # PID 1 rate limits its watch on the mount table, by default to 5 events a second, and starts no
+  # mount while the limit is in effect. Its own early mounts use up the 5 at once, so what comes next
+  # waits until a second after the first of them: 0.7 s for zebul's root, and on mimas 0.6 s for /sysroot,
+  # 0.8 s for /etc and 0.9 s for /boot and /home. A 100 ms window keeps the limit but holds a mount back
+  # for no more than that.
+  #
+  # The initrd makes a dozen or so mounts and nothing else mounts there, so it has nothing to guard
+  # against; with the window alone, mounting /sysroot and /sysroot/run on zebul still hit the limit three
+  # times, for 23-88 ms each. Let it take 50 changes per window.
+  boot.initrd.systemd.managerEnvironment = {
+    SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_INTERVAL_SEC = "100ms";
+    SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_BURST = "50";
+  };
+  # The stage 2 manager has the same limit. It inherits the initrd's environment, so without its own
+  # burst it would go on with the initrd's 50. 5 is systemd's default.
+  systemd.managerEnvironment = {
+    SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_INTERVAL_SEC = "100ms";
+    SYSTEMD_DEFAULT_MOUNT_RATE_LIMIT_BURST = "5";
+  };
+}

@@ -21,6 +21,7 @@
     ../../modules/nixos/nix.nix
     ../../modules/nixos/nixos-init.nix
     ../../modules/nixos/ssh.nix
+    ../../modules/nixos/systemd.nix
     ../../modules/nixos/terminfo.nix
 
     # Mimas-specific modules
