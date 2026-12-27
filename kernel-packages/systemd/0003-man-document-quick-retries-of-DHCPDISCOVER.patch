@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 20:56:16 -0800
+Subject: [PATCH] man: document quick retries of DHCPDISCOVER
+
+---
+ man/systemd.network.xml | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/man/systemd.network.xml b/man/systemd.network.xml
+index e2c51fab906918..a046c44f41c255 100644
+--- a/man/systemd.network.xml
++++ b/man/systemd.network.xml
+@@ -3002,6 +3002,9 @@ MultiPathRoute=2001:db8::1@eth0</programlisting>
+           network will not be overloaded even if this number is high. The default is suitable in most
+           circumstances.</para>
+ 
++          <para>If the first attempt gets no reply, DHCPDISCOVER is resent up to four times within three
++          seconds. These quick retries are not counted as attempts.</para>
++
+           <xi:include href="version-info.xml" xpointer="v243"/>
+         </listitem>
+       </varlistentry>

@@ -8,6 +8,9 @@
 # Each python-packages/<name>/package.nix does the same for the Python package <name>, in every
 # Python's package set. It starts from `prev.<name>`, where `prev` is that set before this overlay.
 #
+# Each kernel-packages/<name>/package.nix does the same for the package <name> of every kernel's set
+# (`linuxPackages`, `boot.kernelPackages`), whose packages are built for that kernel.
+#
 # Names that nixpkgs points at one of several versions, which moves under us, are poisoned: using
 # one throws, so whatever takes it has to be given the version it means here, through its own
 # packages/<name>.
@@ -66,6 +69,15 @@ lib.mapAttrs (name: _: callPackage ../packages/${name}/package.nix) (
       _: pythonPrev:
       lib.mapAttrs (name: _: import ../python-packages/${name}/package.nix { prev = pythonPrev; }) (
         builtins.readDir ../python-packages
+      )
+    )
+  ];
+
+  kernelPackagesExtensions = prev.kernelPackagesExtensions ++ [
+    (
+      _: kernelPrev:
+      lib.mapAttrs (name: _: import ../kernel-packages/${name}/package.nix { prev = kernelPrev; }) (
+        builtins.readDir ../kernel-packages
       )
     )
   ];

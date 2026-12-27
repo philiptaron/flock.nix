@@ -1,0 +1,212 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 20:56:16 -0800
+Subject: [PATCH] sd-dhcp-client: resend the first DHCPDISCOVER sooner
+
+Carrier only means that the local PHY has link. The network behind it may not
+answer yet, for example a cable modem. The first DHCPDISCOVER is then lost,
+and the next one is sent 3 to 5 seconds later.
+
+Send four quick retries (q) before the second attempt:
+
+  time (s)   0    0.4  0.8  1.2  2.0  4    12   28
+  before     1                        2    3    4
+  after      1    q    q    q    q    2    3    4
+
+Quick retries are not counted as attempts. MaxAttempts= and the fallback to
+IPv4 link-local addressing keep their timing.
+
+A client restarted by DHCPNAK keeps its attempt counter, and sends no quick
+retries.
+
+ell, the DHCP library of iwd, retries early for the same reason, after 600 ms.
+---
+ src/libsystemd-network/dhcp-client-internal.h |  2 +
+ src/libsystemd-network/sd-dhcp-client.c       | 60 +++++++++++++++++--
+ src/libsystemd-network/test-dhcp-client.c     | 21 +++----
+ 3 files changed, 67 insertions(+), 16 deletions(-)
+
+diff --git a/src/libsystemd-network/dhcp-client-internal.h b/src/libsystemd-network/dhcp-client-internal.h
+index 53f4287868379b..4a68ceebde2c35 100644
+--- a/src/libsystemd-network/dhcp-client-internal.h
++++ b/src/libsystemd-network/dhcp-client-internal.h
+@@ -49,6 +49,8 @@ struct sd_dhcp_client {
+         usec_t t2_time;
+         usec_t expire_time;
+         uint64_t discover_attempt;
++        unsigned n_quick_discover_left;
++        usec_t next_discover_attempt_time;
+         uint64_t request_attempt;
+         uint64_t max_discover_attempts;
+         TLV *extra_options;
+diff --git a/src/libsystemd-network/sd-dhcp-client.c b/src/libsystemd-network/sd-dhcp-client.c
+index df6b704e17fb7d..fc39220f4c44e7 100644
+--- a/src/libsystemd-network/sd-dhcp-client.c
++++ b/src/libsystemd-network/sd-dhcp-client.c
+@@ -38,6 +38,7 @@
+ #define MAX_REQUEST_ATTEMPTS 5
+ #define TRANSIENT_FAILURE_ATTEMPTS 3 /* Arbitrary limit: how many attempts are considered enough to report
+                                       * transient failure. */
++#define MAX_QUICK_DISCOVER 4 /* Quick retries between the first and the second attempt. */
+ 
+ static const uint8_t default_req_opts[] = {
+         SD_DHCP_OPTION_SUBNET_MASK,
+@@ -674,6 +675,32 @@ static usec_t client_compute_request_timeout(uint64_t attempt) {
+         return usec_sub_signed(timeout, RFC2131_RANDOM_FUZZ);
+ }
+ 
++/* Carrier only means that the local PHY has link. The network behind it may not answer yet, and then the first
++ * DHCPDISCOVER is lost. Resend it quickly until the second attempt is due:
++ *
++ *   time:     0s   0.4s   0.8s   1.2s   2.0s   4s   12s   28s
++ *   attempt:  1    quick  quick  quick  quick  2    3     4
++ *
++ * Attempts have -1 to +1 sec of random fuzz, quick retries -40 to +40 msec. */
++static usec_t client_compute_quick_discover_timeout(unsigned n_sent) {
++        usec_t timeout;
++
++        switch (n_sent) {
++        case 0:
++        case 1:
++        case 2:
++                timeout = 400 * USEC_PER_MSEC;
++                break;
++        case 3:
++                timeout = 800 * USEC_PER_MSEC;
++                break;
++        default:
++                assert_not_reached();
++        }
++
++        return timeout - 40 * USEC_PER_MSEC + random_u64_range(80 * USEC_PER_MSEC);
++}
++
+ /* RFC2131 section 4.4.5:
+  * the client SHOULD wait one-half of the remaining time until T2 (in RENEWING state)
+  * and one-half of the remaining lease time (in REBINDING state), down to a minimum
+@@ -692,6 +719,7 @@ static int client_timeout_resend(
+         sd_dhcp_client *client = ASSERT_PTR(userdata);
+         DHCP_CLIENT_DONT_DESTROY(client);
+         usec_t time_now, next_timeout;
++        bool quick_discover = false;
+         int r;
+ 
+         assert(s);
+@@ -713,16 +741,36 @@ static int client_timeout_resend(
+ 
+         case DHCP_STATE_INIT:
+                 client_set_state(client, DHCP_STATE_SELECTING);
++                /* Drop quick retries left over from before a restart. */
++                client->n_quick_discover_left = 0;
+                 _fallthrough_;
+ 
+         case DHCP_STATE_SELECTING:
+-                if (client->discover_attempt >= client->max_discover_attempts) {
+-                        r = -ETIMEDOUT;
+-                        goto error;
++                if (client->n_quick_discover_left > 0) {
++                        /* Quick retries are not counted as attempts. */
++                        client->n_quick_discover_left--;
++                        quick_discover = true;
++                } else {
++                        if (client->discover_attempt >= client->max_discover_attempts) {
++                                r = -ETIMEDOUT;
++                                goto error;
++                        }
++
++                        client->discover_attempt++;
++                        client->next_discover_attempt_time = usec_add(
++                                        time_now,
++                                        client_compute_request_timeout(client->discover_attempt));
++
++                        /* A restart after DHCPNAK keeps the counter, hence gets no quick retries. */
++                        if (client->discover_attempt == 1)
++                                client->n_quick_discover_left = MAX_QUICK_DISCOVER;
+                 }
+ 
+-                client->discover_attempt++;
+-                next_timeout = client_compute_request_timeout(client->discover_attempt);
++                if (client->n_quick_discover_left > 0)
++                        next_timeout = client_compute_quick_discover_timeout(
++                                        MAX_QUICK_DISCOVER - client->n_quick_discover_left);
++                else
++                        next_timeout = usec_sub_unsigned(client->next_discover_attempt_time, time_now);
+                 break;
+ 
+         case DHCP_STATE_INIT_REBOOT:
+@@ -763,7 +811,7 @@ static int client_timeout_resend(
+         switch (client->state) {
+         case DHCP_STATE_SELECTING:
+                 r = dhcp_client_send_message(client, DHCP_DISCOVER);
+-                if (r < 0 && client->discover_attempt >= client->max_discover_attempts)
++                if (r < 0 && !quick_discover && client->discover_attempt >= client->max_discover_attempts)
+                         goto error;
+ 
+                 if (client->discover_attempt >= TRANSIENT_FAILURE_ATTEMPTS)
+diff --git a/src/libsystemd-network/test-dhcp-client.c b/src/libsystemd-network/test-dhcp-client.c
+index cbc046d6df16af..8fabbd10bef4cd 100644
+--- a/src/libsystemd-network/test-dhcp-client.c
++++ b/src/libsystemd-network/test-dhcp-client.c
+@@ -1220,9 +1220,10 @@ static int discover_attempt_io_handler(sd_event_source *s, int fd, uint32_t reve
+         log_debug("%s: count=%u", __func__, count);
+ 
+         switch (count) {
+-        case 1 ... 5:     /* test case: no reply */
+-        case 6 ... 9:     /* test case: reset on bound (1st cycle) */
+-        case 12 ... 15: { /* test case: reset on bound (2nd cycle) */
++        /* The first attempt of each cycle sends five messages, later ones send one. */
++        case 1 ... 9:     /* test case: no reply */
++        case 10 ... 17:   /* test case: reset on bound (1st cycle) */
++        case 20 ... 27: { /* test case: reset on bound (2nd cycle) */
+                 _cleanup_(sd_dhcp_message_unrefp) sd_dhcp_message *request = NULL;
+                 receive_message(fd, /* raw= */ true, /* check_xid= */ true, client, &request);
+ 
+@@ -1232,8 +1233,8 @@ static int discover_attempt_io_handler(sd_event_source *s, int fd, uint32_t reve
+                 ASSERT_OK(sd_event_source_set_time_relative(client->timeout_resend, /* usec= */ 0));
+                 break;
+         }
+-        case 10:
+-        case 16: {
++        case 18:
++        case 28: {
+                 _cleanup_(sd_dhcp_message_unrefp) sd_dhcp_message *request = NULL;
+                 receive_message(fd, /* raw= */ true, /* check_xid= */ true, client, &request);
+ 
+@@ -1245,8 +1246,8 @@ static int discover_attempt_io_handler(sd_event_source *s, int fd, uint32_t reve
+                 send_message(fd, /* raw= */ true, client, reply);
+                 break;
+         }
+-        case 11:
+-        case 17: {
++        case 19:
++        case 29: {
+                 _cleanup_(sd_dhcp_message_unrefp) sd_dhcp_message *request = NULL;
+                 receive_message(fd, /* raw= */ true, /* check_xid= */ true, client, &request);
+ 
+@@ -1276,7 +1277,7 @@ static int discover_attempt_no_reply_client_handler(sd_dhcp_client *client, int
+         log_debug("%s: count=%u, event=%i", __func__, count, event);
+ 
+         switch (count) {
+-        case 1 ... 3: /* The event triggered after sending the 3rd, 4th, 5th DISCOVER message. */
++        case 1 ... 3: /* The event triggered after the 3rd, 4th, 5th attempt. */
+                 ASSERT_EQ(event, SD_DHCP_CLIENT_EVENT_TRANSIENT_FAILURE);
+                 ASSERT_EQ(client->state, DHCP_STATE_SELECTING);
+                 ASSERT_EQ(client->discover_attempt, count + 2u);
+@@ -1302,7 +1303,7 @@ static int discover_attempt_reset_on_bound_client_handler(sd_dhcp_client *client
+         log_debug("%s: count=%u, event=%i", __func__, count, event);
+ 
+         switch (count) {
+-        case 1 ... 3: /* The event triggered after sending the 3rd, 4th, 5th DISCOVER message. */
++        case 1 ... 3: /* The event triggered after the 3rd, 4th, 5th attempt. */
+                 ASSERT_EQ(event, SD_DHCP_CLIENT_EVENT_TRANSIENT_FAILURE);
+                 ASSERT_EQ(client->state, DHCP_STATE_SELECTING);
+                 ASSERT_EQ(client->discover_attempt, count + 2u);
+@@ -1324,7 +1325,7 @@ static int discover_attempt_reset_on_bound_client_handler(sd_dhcp_client *client
+                 verify_reply(client, DHCP_STATE_BOUND);
+                 ASSERT_EQ(client->discover_attempt, 0u);
+                 break;
+-        case 7 ... 9: /* The event triggered after sending the 3rd, 4th, 5th DISCOVER message. */
++        case 7 ... 9: /* The event triggered after the 3rd, 4th, 5th attempt. */
+                 ASSERT_EQ(event, SD_DHCP_CLIENT_EVENT_TRANSIENT_FAILURE);
+                 ASSERT_EQ(client->state, DHCP_STATE_SELECTING);
+                 ASSERT_EQ(client->discover_attempt, count - 4u);
