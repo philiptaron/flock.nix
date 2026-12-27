@@ -108,6 +108,13 @@ in
         patch = ./0001-x86-apic-Calibrate-the-timer-for-20-ms-not-100.patch;
       }
 
+      # zebul's GPU driver starts before the initrd is unpacked, and waited 36 ms for its firmware from there.
+      # Start unpacking it earlier, on another core.
+      {
+        name = "initramfs: start unpacking before ACPI and PCI";
+        patch = ./0001-initramfs-Start-unpacking-before-ACPI-and-PCI.patch;
+      }
+
       # Build Terminus 8x16 into the kernel, and draw the console in it from the kernel's first line
       # on. setfont can't do that: the console starts in a built-in font until systemd-vconsole-setup
       # runs, and fbcon goes back to a built-in font whenever it moves to a new framebuffer, as when

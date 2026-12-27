@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 17:12:00 -0800
+Subject: [PATCH] initramfs: Start unpacking before ACPI and PCI
+
+Drivers that load firmware early wait for the whole initramfs.
+On my machine NVIDIA's waited 36 ms.
+---
+ init/initramfs.c | 13 ++++++++++---
+ 1 file changed, 10 insertions(+), 3 deletions(-)
+
+diff --git a/init/initramfs.c b/init/initramfs.c
+index 26ca0f1d9360a1..a332ba679a6f9b 100644
+--- a/init/initramfs.c
++++ b/init/initramfs.c
+@@ -784,22 +784,29 @@ void wait_for_initramfs(void)
+ {
+ 	if (!initramfs_cookie) {
+ 		/*
+-		 * Something before rootfs_initcall wants to access
++		 * Something before core_initcall wants to access
+ 		 * the filesystem/initramfs. Probably a bug. Make a
+ 		 * note, avoid deadlocking the machine, and let the
+ 		 * caller's access fail as it used to.
+ 		 */
+-		pr_warn_once("wait_for_initramfs() called before rootfs_initcalls\n");
++		pr_warn_once("wait_for_initramfs() called before core_initcalls\n");
+ 		return;
+ 	}
+ 	async_synchronize_cookie_domain(initramfs_cookie + 1, &initramfs_domain);
+ }
+ EXPORT_SYMBOL_GPL(wait_for_initramfs);
+ 
+-static int __init populate_rootfs(void)
++/* Start early, so that the files are there when the first drivers want them */
++static int __init start_populating_rootfs(void)
+ {
+ 	initramfs_cookie = async_schedule_domain(do_populate_rootfs, NULL,
+ 						 &initramfs_domain);
++	return 0;
++}
++core_initcall(start_populating_rootfs);
++
++static int __init populate_rootfs(void)
++{
+ 	usermodehelper_enable();
+ 	if (!initramfs_async)
+ 		wait_for_initramfs();
