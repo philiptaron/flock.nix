@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 14:44:52 -0800
+Subject: [PATCH] fs: zfs: Initialize in the background
+
+It benchmarks its checksum and RAID-Z code, which held up the other drivers
+for 140 ms. The kernel still waits for it before starting init.
+---
+ fs/zfs/os/linux/zfs/zfs_ioctl_os.c | 17 ++++++++++++++++-
+ 1 file changed, 16 insertions(+), 1 deletion(-)
+
+diff --git a/fs/zfs/os/linux/zfs/zfs_ioctl_os.c b/fs/zfs/os/linux/zfs/zfs_ioctl_os.c
+index 4022221e5acef3..55b30e9555ffbe 100644
+--- a/fs/zfs/os/linux/zfs/zfs_ioctl_os.c
++++ b/fs/zfs/os/linux/zfs/zfs_ioctl_os.c
+@@ -56,6 +56,7 @@
+ #include <sys/zfs_ioctl_impl.h>
+ 
+ #include <sys/zfs_sysfs.h>
++#include <linux/async.h>
+ #include <linux/miscdevice.h>
+ #include <linux/slab.h>
+ 
+@@ -360,7 +361,21 @@ openzfs_fini(void)
+ 	zcommon_fini();
+ }
+ 
+-module_init(openzfs_init);
++static void __init
++openzfs_init_async(void *unused, async_cookie_t cookie)
++{
++	(void) openzfs_init();
++}
++
++/* The kernel waits for this before it starts init */
++static int __init
++openzfs_init_start(void)
++{
++	async_schedule(openzfs_init_async, NULL);
++	return (0);
++}
++
++module_init(openzfs_init_start);
+ module_exit(openzfs_fini);
+ 
+ MODULE_ALIAS("zavl");

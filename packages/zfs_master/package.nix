@@ -106,6 +106,11 @@ let
         name = "fs: zfs: Build with KASAN again";
         patch = ./builtin-kasan.patch;
       }
+      # It benchmarks its checksum and RAID-Z code for 0.13 s. Let the other drivers start meanwhile.
+      {
+        name = "fs: zfs: Initialize in the background";
+        patch = ./builtin-initialize-in-the-background.patch;
+      }
     ];
 
   # nixpkgs deletes the installed test suite because it adds a runtime dependency on gcc. Keep it
