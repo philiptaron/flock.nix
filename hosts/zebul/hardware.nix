@@ -96,6 +96,13 @@ in
   # Turn off the NVIDIA settings GUI. It's not for Wayland yet.
   hardware.nvidia.nvidiaSettings = false;
 
+  # Hide variable refresh from the driver. Otherwise it does a G-Sync handshake with the monitor at each
+  # boot, 0.15 s of busy waiting, and nothing uses the result: Canoe has no adaptive sync. Take this out if
+  # it gets that.
+  boot.extraModprobeConfig = ''
+    options nvidia_modeset conceal_vrr_caps=1
+  '';
+
   # The drivers are built in, and start before the root filesystem is mounted: put their firmware in the
   # initrd. NVIDIA's is the 3090 Ti's half of what the driver comes with.
   boot.initrd.extraFirmwarePaths = [
