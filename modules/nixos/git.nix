@@ -13,6 +13,17 @@
 # Each repo must be configured with identity before committing.
 { pkgs, ... }:
 
+let
+  # What every repository ignores. Git reads this in place of ~/.config/git/ignore, not as well as it.
+  ignore = pkgs.writeText "gitignore" ''
+    # Worktrees kept inside the repository they're of, the second by Claude Code
+    .worktrees/
+    **/.claude/worktrees/
+
+    # One person's Claude Code settings for a repository
+    **/.claude/settings.local.json
+  '';
+in
 {
   # `git` is a distributed version control system.
   # https://git-scm.com/
@@ -29,6 +40,7 @@
 
     [core]
             commentChar = ";"       # I like being able to use markdown in commit messages
+            excludesFile = ${ignore}  # what every repository ignores
 
     [column]
             ui = auto               # show in columns if the output is to the terminal
