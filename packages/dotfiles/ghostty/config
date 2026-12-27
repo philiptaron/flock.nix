@@ -6,10 +6,9 @@
 config-file = ?linux
 config-file = ?macos
 
-# Baseline Mono is flock.nix's own build of Iosevka (packages/baseline-mono). Noto Sans Symbols 2 has
-# the symbols that it lacks.
+# Baseline Mono is my own build of Iosevka, with Noto's symbols (philiptaron/baseline-mono). A
+# font named after it would be used ahead of the emoji font, even for emoji.
 font-family = "Baseline Mono"
-font-family = "Noto Sans Symbols 2"
 
 # I prefer a small font size while my eyes can still see it.
 font-size = 10
