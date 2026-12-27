@@ -20,6 +20,12 @@
     lock_cmd = [ ];
   };
 
+  # GTK programs draw their symbolic icons from Canoe's theme, unless the user's own dconf settings
+  # name another.
+  programs.dconf.profiles.user.databases = [
+    { settings."org/gnome/desktop/interface".icon-theme = "canoe-win3x"; }
+  ];
+
   # GTK 4 programs, libadwaita's included, read ~/.config/gtk-4.0/gtk.css above their own styles.
   # gtk.css takes them toward Canoe's look a widget at a time, starting with tab bars, like
   # Ghostty's: silver, with the shown tab highlighted navy.
