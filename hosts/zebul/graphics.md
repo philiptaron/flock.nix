@@ -550,3 +550,23 @@ fbdev bring-up at 6.29s, which can't be avoided. Then cage taking over (6.66s), 
 to the console (~14.6s) and mutter taking over (15.2s) were all page flips: no `mode changed`,
 `enable changed`, `active changed` or connector routing on CRTC 200 across 1433 atomic commits
 under cage, 92 in the gap and 6428 under mutter. GNOME runs at 174.971 Hz.
+
+## The Dark Gap at the Mode Switch (2026-12-26)
+
+The monitor is dark for about 2.05 s when nvidia-drm takes over from simpledrm. The notes above put that
+down to going from 60Hz to 175Hz. Measured with a webcam, the gap is the same for every rate tried, 60 to
+175Hz: it's the monitor's own delay when the picture stops or its timing changes. So there's one gap per
+mode set, whatever the rate, and only an earlier mode set brings the picture back sooner.
+
+Losing the DisplayPort link isn't the reason. The driver takes the link down and trains it again at each mode
+set. With NVIDIA's driver patched to leave it up when the same monitor is about to be lit again, a trace showed
+that switches between 160 and 175Hz kept the link and skipped the training. The monitor was dark for just as
+long, 2.03 to 2.07 s, so the patch isn't used.
+
+The rate is 160Hz since then (159.95 Hz in the EDID). At 175Hz, 8 bits per color don't fit the link, and
+the driver sends 6: `/proc/driver/nvidia-modeset/heads` says `18bpp 4:4:4`. At 160Hz it should say `24bpp`.
+Canoe keeps the console's mode, so `video=` in boot.nix decides for both.
+
+Canoe saves the mode when a program sets one, as wlr-randr does, in `~/.local/state/canoe/outputs.toml`, and
+goes back to it at login. That's a second gap if it isn't the console's. Take the `mode` line out of there
+after trying modes, while Canoe isn't running or before a reboot.
