@@ -108,10 +108,11 @@ in
   # first gives a directory a list of what the kernel exports, which NVIDIA's conftest.sh asks about, by
   # building it after the others.
   #
-  # The last six are for the boot. fbcon waits for nvidia-drm, so that the driver can start the GPU without
+  # The last seven are for the boot. fbcon waits for nvidia-drm, so that the driver can start the GPU without
   # the console lock, which PID 1 needs: it waited 1.35 s for that. fbcon starts on simpledrm if the driver
   # fails, or after 10 s. The driver starts once DRM is there, not after every other one, and clears its
-  # uncached buffers and looks for PCI devices faster.
+  # uncached buffers and looks for PCI devices faster, and asks for the GPU's UUID when the GPU is running,
+  # not before.
   ++
     map
       (patch: {
@@ -132,5 +133,6 @@ in
         ./nvidia/0011-gpu-nvidia-open-Start-right-after-DRM.patch
         ./nvidia/0012-gpu-nvidia-open-Clear-uncached-memory-8-bytes-at-a-ti.patch
         ./nvidia/0013-gpu-nvidia-open-Only-search-one-bus-for-a-PCI-device.patch
+        ./nvidia/0014-gpu-nvidia-open-Get-the-GPU-s-UUID-once-it-runs.patch
       ];
 }

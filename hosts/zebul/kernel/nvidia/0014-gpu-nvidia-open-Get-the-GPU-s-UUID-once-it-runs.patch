@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 17:12:00 -0800
+Subject: [PATCH] gpu: nvidia-open: Get the GPU's UUID once it runs
+
+Asking for it before the GPU starts takes 43 ms. GSP-RM reports it
+anyway.
+---
+ drivers/gpu/nvidia-open/nvidia/nv-pci.c | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/drivers/gpu/nvidia-open/nvidia/nv-pci.c b/drivers/gpu/nvidia-open/nvidia/nv-pci.c
+index ccc2bcf51f120f..fd946fca6d12fe 100644
+--- a/drivers/gpu/nvidia-open/nvidia/nv-pci.c
++++ b/drivers/gpu/nvidia-open/nvidia/nv-pci.c
+@@ -56,6 +56,8 @@
+ #endif
+ 
+ extern int NVreg_ExcludeAllGpus;
++extern char *NVreg_ExcludedGpus;
++extern char *NVreg_GpuBlacklist;
+ 
+ static void
+ nv_check_and_exclude_gpu(
+@@ -1386,6 +1388,13 @@ nv_pci_probe_body
+ 
+     nv_init_tegra_gpu_pg_mask(sp, pci_dev);
+ 
++    /* Asking a stopped GPU for its UUID takes 43 ms, and only exclusion needs it */
++    if (nvl->init_on_probe && !NVreg_ExcludedGpus && !NVreg_GpuBlacklist)
++    {
++        nv->nv_uuid_cache.pci_uuid_read_attempted = NV_TRUE;
++        nv->nv_uuid_cache.pci_uuid_status = NV_ERR_NOT_SUPPORTED;
++    }
++
+     rm_get_gpu_uuid_raw(sp, nv);
+ 
+     /* Parse and set any per-GPU dword registry keys specified. */
