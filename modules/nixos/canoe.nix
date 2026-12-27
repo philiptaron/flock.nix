@@ -49,6 +49,8 @@ in
     systemd.user.services.canoe = {
       restartIfChanged = false;
       environment.PATH = lib.mkForce null;
+      # Its end is the end of the session, so systemd-oomd should take another program first.
+      serviceConfig.ManagedOOMPreference = "avoid";
     };
 
     # PipeWire, and so WirePlumber, starts with the session too, not when something first connects

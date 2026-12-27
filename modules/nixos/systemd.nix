@@ -30,6 +30,11 @@
   # default does. It's new and empty then, and sysinit.target waited 0.15 to 0.18 s for that.
   services.zram-generator.settings.zram0.options = "discard=pages";
 
+  # Have systemd-oomd watch what users run. NixOS starts it, but has it watch nothing. When everything in a
+  # user's slice has been stalled on memory for most of 30 s, it kills the unit there that reclaims most.
+  # System services aren't included, so that it doesn't take Tailscale or a Nix build for one.
+  systemd.oomd.enableUserSlices = true;
+
   # When the initrd can't mount the root, give a root shell to fix it from (`zpool import` by hand, say)
   # instead of hanging.
   boot.initrd.systemd.emergencyAccess = true;
