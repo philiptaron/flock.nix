@@ -147,6 +147,10 @@
     # systemd at debug level, in the initrd and in stage 2: what each unit and mount waited on
     "rd.systemd.log_level=debug"
     "systemd.log_level=debug"
+    # Room for all of that while journald is busy. It takes no messages for the 0.2 s or more that it moves
+    # the initrd's log to /var, and with systemd's default of 512 waiting, whatever logged next stopped until
+    # it was done: the greeter came 0.2 s later for it. The queue only takes memory while it's in use.
+    "sysctl.net.unix.max_dgram_qlen=65536"
     # Each driver's init and probe, and how long it took
     "initcall_debug"
   ];
