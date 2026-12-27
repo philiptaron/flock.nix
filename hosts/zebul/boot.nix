@@ -146,6 +146,9 @@
     "video=DP-1:3840x1600@175"
     "video=DP-2:3840x1600@175"
     "video=DP-3:3840x1600@175"
+    # Don't set the IOMMU up to deliver interrupts straight to virtual machines, which is for a PCI device
+    # passed through to one. Starting that polls the hardware for up to 45 ms, before the GPU's driver starts.
+    "amd_iommu_intr=legacy"
     # Record how each boot went, to look into later. In a virtual machine this added 0.09 s to the
     # 1.5 s it took to reach the basic system.
     #
