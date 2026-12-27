@@ -37,7 +37,4 @@
       publicHostKey = "c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUp0R0l1cmlqMHhseVRSQmNadHdoU0o1WldxSGtwUWRlNnZQcVZUTnlhbkE=";
     }
   ];
-
-  # Allow the Nix daemon's environment to be configured from a normal (root-owned) file.
-  systemd.services.nix-daemon.serviceConfig.EnvironmentFile = "/etc/nixos/nix-daemon-environment";
 }
