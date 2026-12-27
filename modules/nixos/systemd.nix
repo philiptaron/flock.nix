@@ -1,4 +1,6 @@
 # Settings of systemd itself, and of what it starts at every boot, for every host.
+{ config, ... }:
+
 {
   # PID 1 rate limits its watch on the mount table, by default to 5 events a second, and starts no
   # mount while the limit is in effect. Its own early mounts use up the 5 at once, so what comes next
@@ -31,4 +33,41 @@
   # When the initrd can't mount the root, give a root shell to fix it from (`zpool import` by hand, say)
   # instead of hanging.
   boot.initrd.systemd.emergencyAccess = true;
+
+  # Move the log of the boot from memory to /var 2 s after basic.target. In systemd's own unit it comes
+  # before systemd-tmpfiles-setup, so sysinit.target and everything after it wait for it: 0.07 s on mimas,
+  # and on zebul, with its debug logging, 0.2 to 0.6 s for 28,000 messages. A crash before then loses the
+  # log of that boot. When the boot ends in a rescue shell, the log is moved right away.
+  systemd.services.systemd-journal-flush.enable = false;
+  systemd.services.late-journal-flush = {
+    description = "Flush Journal to Persistent Storage, Late";
+    wantedBy = [
+      "emergency.target"
+      "rescue.target"
+    ];
+    after = [
+      "systemd-journald.service"
+      "systemd-remount-fs.service"
+    ];
+    conflicts = [ "shutdown.target" ];
+    before = [ "shutdown.target" ];
+    unitConfig = {
+      DefaultDependencies = false;
+      RequiresMountsFor = "/var/log/journal";
+    };
+    restartIfChanged = false;
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${config.systemd.package}/bin/journalctl --flush";
+      TimeoutSec = 90;
+    };
+  };
+  systemd.timers.late-journal-flush = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnActiveSec = 2;
+      AccuracySec = "100ms";
+    };
+  };
 }
