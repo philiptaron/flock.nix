@@ -42,7 +42,7 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "canoe";
-  version = "0.7.0-unstable-2026-12-19";
+  version = "0.7.0-unstable-2026-12-26";
 
   # What the fork carries on upstream's main:
   # - Canoe keeps the mode the console left on the monitor, so its first frame is a page flip
@@ -65,11 +65,14 @@ rustPlatform.buildRustPackage (finalAttrs: {
   #   dialog) shows over it, and focusing another window no longer takes it out of fullscreen.
   # - Desktop icon labels turn white over a dark backdrop or black over a light one, where the
   #   theme's text color wouldn't read, such as an icon raised over a dark terminal.
+  # - Canoe comes with icons for GTK programs: canoe-win3x, a theme of symbolic icons in the style of
+  #   Windows 3.x, and in hicolor, where GTK looks whatever the theme, four that Ghostty asks for and
+  #   GTK doesn't bundle.
   src = fetchFromGitHub {
     owner = "philiptaron";
     repo = "canoe";
-    rev = "2b9bd99bac21c5c6f721423a75c3048b68ba6c02";
-    hash = "sha256-epuXnTk2T+4zNYCbmHRgAOD0cOSFx+Syhozm0NalMlE=";
+    rev = "e49ec350a94aea9125419f923a72a9f2473e8e45";
+    hash = "sha256-BIRSSFmzGyzn4JI2XcdwXD5+/uXtFyaensjGsaW+80U=";
   };
 
   cargoHash = "sha256-9yXyrxpK4N9xvTqrxLiALd9Fz/nM00wzUi2iQotDyow=";
@@ -111,6 +114,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
       --replace-fail "ExecStart=canoe" "ExecStart=$out/bin/canoe"
     install -Dm644 contrib/canoe-shutdown.target $out/lib/systemd/user/canoe-shutdown.target
     install -Dm644 contrib/canoe-portals.conf $out/share/xdg-desktop-portal/canoe-portals.conf
+    cp -rT contrib/icons $out/share/icons
 
     installManPage canoe.1
   '';
