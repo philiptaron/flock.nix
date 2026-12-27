@@ -122,6 +122,11 @@
   # console.* takes a reboot.
   systemd.services.systemd-vconsole-setup.enable = false;
   systemd.services.reload-systemd-vconsole-setup.enable = false;
+  # systemd's udev rule restarts it for each console, which fails now that it's masked. An empty file of the
+  # rule's name takes its place, as the last package with one wins. The initrd has rules of its own.
+  services.udev.packages = lib.mkAfter [
+    (pkgs.writeTextDir "lib/udev/rules.d/90-vconsole.rules" "")
+  ];
 
   # Show the boot as bootvine's live tree of systemd jobs instead of scrolling log lines. It starts
   # in the initrd about a second after the kernel, answers any passphrase prompt in place, and
