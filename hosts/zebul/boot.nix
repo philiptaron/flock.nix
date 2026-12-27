@@ -141,23 +141,14 @@
     "video=DP-1:3840x1600@175"
     "video=DP-2:3840x1600@175"
     "video=DP-3:3840x1600@175"
-    # For one boot: the initrd's systemd at debug level, to see what the root mount waits on for
-    # the ~0.75 s between the root device appearing and the mount starting.
+    # Record how each boot went, to look into later. In a virtual machine this added 0.09 s to the
+    # 1.5 s it took to reach the basic system.
+    #
+    # systemd at debug level, in the initrd and in stage 2: what each unit and mount waited on
     "rd.systemd.log_level=debug"
-    # For one boot: stage 2's systemd at debug level too, to see whether its mounts (/tmp,
-    # /run/wrappers) also wait on the mount table's rate limit.
     "systemd.log_level=debug"
-    # For one boot: log each module's init and how long it took, to see what snd-usb-audio's
-    # registration waits for, 1.2 s after the GPU probe ends.
+    # Each driver's init and probe, and how long it took
     "initcall_debug"
-    # For one boot: a kernel stack trace whenever a task goes to sleep uninterruptibly, kept from
-    # boot onward until the buffer (16 MiB per CPU) fills, on the same clock as the journal. To
-    # see what held up networkd's 0.68 s RTM_GETLINK for enp14s0 and snd-usb-audio at once.
-    # Read /sys/kernel/tracing/trace as root after boot.
-    ''trace_trigger="sched_switch.stacktrace if prev_state == 2"''
-    "trace_options=nooverwrite"
-    "trace_buf_size=16M"
-    "trace_clock=mono"
   ];
 
   # No software RAID in this system.
