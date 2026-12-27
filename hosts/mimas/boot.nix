@@ -24,8 +24,4 @@
   # Scrub monthly; TRIM weekly (`services.zfs.trim`, on by default), with the pool's `autotrim`
   # off (see install.sh).
   services.zfs.autoScrub.enable = true;
-
-  # The initrd is systemd-based. If the pool won't import, drop to a root shell instead of
-  # hanging, to `zpool import` by hand.
-  boot.initrd.systemd.emergencyAccess = true;
 }

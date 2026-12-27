@@ -58,7 +58,6 @@
 
   # The initrd is always systemd-based now that nixpkgs removed the scripted one.
   boot.initrd.systemd.tpm2.enable = true;
-  boot.initrd.systemd.emergencyAccess = true;
 
   # Root is a plain ext4 partition on NVMe found via gpt-auto, so the initrd
   # only needs the NVMe driver plus what systemd itself requires. The NixOS
