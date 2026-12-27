@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 11:34:06 -0800
+Subject: [PATCH] kbuild: build directories that ask for the kernel's exports
+ last
+
+Out-of-tree drivers read the kernel's exports from Module.symvers, which
+is written after everything is built. Add late-y and late-m, for
+directories that are built last and get a list of vmlinux's exports.
+---
+ Kbuild | 46 ++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 46 insertions(+)
+
+diff --git a/Kbuild b/Kbuild
+index a6a0192dea08a1..f0838888a80b68 100644
+--- a/Kbuild
++++ b/Kbuild
+@@ -115,3 +115,49 @@ obj-$(CONFIG_NET)	+= net/
+ obj-y			+= virt/
+ obj-y			+= $(ARCH_DRIVERS)
+ obj-$(CONFIG_DRM_HEADER_TEST)	+= include/
++
++# Directories that need a list of the kernel's exports
++# ---------------------------------------------------------------------------
++#
++# Out-of-tree drivers read Module.symvers, which is written after everything is
++# built. Build these directories last, and list vmlinux's exports for them in
++# .exports/Module.symvers.
++
++ifneq ($(strip $(late-y) $(late-m)),)
++
++exports-libs := $(filter %/lib.a, $(KBUILD_VMLINUX_OBJS))
++exports-objs := $(patsubst %/, $(obj)/%/built-in.a, $(filter %/, $(obj-y))) \
++		$(exports-libs)
++
++$(exports-libs): %/lib.a: $(obj)/% ;
++
++# modpost only allows undefined symbols in a file called vmlinux.o, and writes to
++# the current directory. The final modpost repeats any warnings.
++quiet_cmd_exports = EXPORTS $@
++      cmd_exports = \
++	mkdir -p $(@D); \
++	$(LD) $(KBUILD_LDFLAGS) -r --strip-debug -o $(@D)/vmlinux.o \
++		--whole-archive $(real-prereqs); \
++	(cd $(@D); $(abspath scripts/mod/modpost) -M -o $(@F) vmlinux.o 2> log || \
++		{ cat log >&2; exit 1; }); \
++	rm -f $(@D)/vmlinux.o
++
++targets += .exports/vmlinux.symvers
++$(obj)/.exports/vmlinux.symvers: $(exports-objs) FORCE
++	$(call if_changed,exports)
++
++# Only update the list when it changes, as that rebuilds the drivers.
++filechk_exports = cat $<
++
++$(obj)/.exports/Module.symvers: $(obj)/.exports/vmlinux.symvers FORCE
++	$(call filechk,exports)
++
++$(patsubst %/, $(obj)/%, $(late-y) $(late-m)): $(obj)/.exports/Module.symvers
++
++endif
++
++obj-y += $(late-y)
++obj-m += $(late-m)
++obj-  += $(late-)
++
++clean-files += .exports

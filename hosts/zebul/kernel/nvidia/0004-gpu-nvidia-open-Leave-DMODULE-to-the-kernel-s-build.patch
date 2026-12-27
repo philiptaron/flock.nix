@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 11:36:22 -0800
+Subject: [PATCH] gpu: nvidia-open: Leave -DMODULE to the kernel's build
+
+NVIDIA's Kbuild defines MODULE for every file, which the kernel's build
+already does for modules. With it, module_init() defines init_module(), so
+the four parts of a built-in driver would clash. Drop NVIDIA's.
+---
+ drivers/gpu/nvidia-open/Kbuild | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/drivers/gpu/nvidia-open/Kbuild b/drivers/gpu/nvidia-open/Kbuild
+index c9249e3e4c0a72..b37730047b8791 100644
+--- a/drivers/gpu/nvidia-open/Kbuild
++++ b/drivers/gpu/nvidia-open/Kbuild
+@@ -22,6 +22,9 @@ ccflags-y += -I$(abspath $(obj))
+ 
+ include $(src)/Kbuild.nvidia
+ 
++# The kernel's build defines MODULE itself, for what's part of a module
++ccflags-y := $(filter-out -DMODULE, $(ccflags-y))
++
+ # Run conftest.sh again when the exports or the config change
+ $(foreach kind, FUNCTION GENERIC MACRO SYMBOL TYPE, \
+   $(patsubst %, $(obj)/conftest/compile-tests/%.h, \

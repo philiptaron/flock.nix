@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Wed, 9 Dec 2026 13:20:10 -0800
+Subject: [PATCH] gpu: nvidia-open: Probe the GPU synchronously
+
+The probe takes 1.5 s on an RTX 3090 Ti. When it's asynchronous, other
+module loads wait for it, and it waits for other drivers' probes. It only
+helps with several GPUs.
+---
+ drivers/gpu/nvidia-open/common/inc/nv-linux.h | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/nvidia-open/common/inc/nv-linux.h b/drivers/gpu/nvidia-open/common/inc/nv-linux.h
+index 27669f8d677020..2fa4663de7f54a 100644
+--- a/drivers/gpu/nvidia-open/common/inc/nv-linux.h
++++ b/drivers/gpu/nvidia-open/common/inc/nv-linux.h
+@@ -1887,7 +1887,8 @@ static inline int of_get_named_gpio(const struct device_node *np,
+ 
+ #define NV_EXPORT_SYMBOL(symbol)        EXPORT_SYMBOL_GPL(symbol)
+ #define NV_CHECK_EXPORT_SYMBOL(symbol)  NV_IS_EXPORT_SYMBOL_PRESENT_##symbol
+-// Async PCI probe requires wait_for_device_probe() as a post-registration barrier
+-#define NV_PCI_ASYNC_PROBE_SUPPORTED    NV_IS_EXPORT_SYMBOL_PRESENT_wait_for_device_probe
++// Probe synchronously. Other module loads wait for asynchronous probes, and
++// wait_for_device_probe() makes this driver wait for everyone else's.
++#define NV_PCI_ASYNC_PROBE_SUPPORTED    0
+ 
+ #endif  /* _NV_LINUX_H_ */

@@ -1,0 +1,25 @@
+nvidia-modeset: Use the kernel's xz decoder
+
+Its own copy clashes with lib/xz when the driver is built in.
+
+--- a/src/common/unix/nvidia-3d/src/nvidia-3d-fermi.c
++++ b/src/common/unix/nvidia-3d/src/nvidia-3d-fermi.c
+@@ -69,8 +69,6 @@
+         return NULL;
+     }
+ 
+-    xz_crc32_init();
+-
+     xzState = xz_dec_init(XZ_SINGLE, 0);
+ 
+     if (xzState == NULL) {
+--- a/src/nvidia-modeset/srcs.mk
++++ b/src/nvidia-modeset/srcs.mk
+@@ -221,7 +221,3 @@
+ SRCS += src/nvkms-vblank-sem-control.c
+ SRCS += src/nvkms-vrr.c
+ SRCS += src/nvkms.c
+-SRCS += ../common/unix/xzminidec/src/xz_crc32.c
+-SRCS += ../common/unix/xzminidec/src/xz_dec_bcj.c
+-SRCS += ../common/unix/xzminidec/src/xz_dec_lzma2.c
+-SRCS += ../common/unix/xzminidec/src/xz_dec_stream.c

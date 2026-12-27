@@ -21,6 +21,7 @@
     ../../modules/nixos/h.nix
     ../../modules/nixos/kernel-debug
     ../../modules/nixos/lucent.nix
+    ../../modules/nixos/monolithic-kernel
     ../../modules/nixos/nix.nix
     ../../modules/nixos/nixos-init.nix
     ../../modules/nixos/sound.nix

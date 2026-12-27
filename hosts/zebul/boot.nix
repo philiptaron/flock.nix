@@ -59,58 +59,13 @@
   # The initrd is always systemd-based now that nixpkgs removed the scripted one.
   boot.initrd.systemd.tpm2.enable = true;
 
-  # Root is a plain ext4 partition on NVMe found via gpt-auto, so the initrd
-  # only needs the NVMe driver plus what systemd itself requires. The NixOS
-  # default list pulls in AHCI and the USB stack, which made the initrd wait
-  # ~3.7s for udevd to finish enumerating slow USB devices (webcam, USB audio)
-  # and probing ten empty SATA ports before it could switch root.
-  #
-  # The USB host controllers' drivers are here, though, and nothing that binds
-  # to a USB device. The kernel enumerates each hub's ports in its own work
-  # queue, so USB enumeration starts about 1.8s sooner, in the initrd, without
-  # holding up switch-root. Drivers for the devices themselves (usbhid,
-  # snd-usb-audio, uvcvideo) wait for stage 2: loading one in the initrd would
-  # have udevd wait on a hub that's still enumerating, as before. That puts the
-  # S/PDIF output's card (sound.nix) up sooner.
-  #
-  # Trade-off: no USB keyboard in the initrd emergency shell. Older generations
-  # in the Limine menu still carry USB-capable initrds if that's ever needed.
-  boot.initrd.includeDefaultModules = false;
-  boot.initrd.availableKernelModules = lib.mkForce [
-    "autofs4" # systemd's automount support
-    "efivarfs"
-    "nvme"
-    "xhci_pci" # the CPU's USB controllers
-    "xhci_pci_prom21" # the 600-series chipset's USB controllers
-    "r8169" # the onboard 2.5GbE, so its link negotiates while the rest boots (network.nix)
-  ];
+  # No disk is on SATA, but the board's two SATA controllers have eight ports, and ahci probes them one
+  # at a time (the controllers ask for staggered spin-up), about 0.31 s apiece. The build fails if the
+  # kernel has it. Plugging in a SATA disk means taking this out, and adding ahci to
+  # kernel/modules-wanted.txt.
+  boot.blacklistedKernelModules = [ "ahci" ];
 
-  # No disk is on SATA, but the board's two SATA controllers have eight ports, and ahci probes
-  # them one at a time (the controllers ask for staggered spin-up), about 0.31s apiece, from 3.3s
-  # to 5.9s. The probes are async, and every module load waits on all async work before it
-  # finishes, so for those 2.6s no driver could load: snd-usb-audio, uvcvideo, nct6687 and the
-  # rest all finished just after the last port came up empty. Don't load ahci at all.
-  # Plugging in a SATA disk means taking this out.
-  #
-  # udev loads these by alias at boot and each one's init finds nothing to drive and fails. Freeing
-  # a module whose init failed waits out kvfree_rcu_barrier() (lib/codetag.c, with CODE_TAGGING),
-  # which holds the slab allocator's mutex for about 0.35 s while it flushes every cache on every
-  # CPU. Six of these ran back to back from 2.8 s to 4.2 s, and every module that makes a slab cache
-  # meanwhile (vfat, for mounting /boot, which dbus-broker and so basic.target waited on) waited.
-  boot.blacklistedKernelModules = [
-    "ahci"
-    "fjes" # Fujitsu Extended Socket network; not a Fujitsu server
-    "acpi_cpufreq" # amd-pstate-epp drives the CPU
-    "msi_ec" # MSI laptops' embedded controller
-    "fmpm" # AMD FRU memory poison manager, for server platforms
-    "amd64_edac" # ECC error reporting; the DIMMs aren't ECC
-  ];
-
-  # Preload ext4 rather than letting the kernel usermode-helper modprobe it
-  # mid-mount; that modprobe took 1.5s during the udev coldplug storm.
-  boot.initrd.kernelModules = [ "ext4" ];
-
-  # The console font is built into the kernel (kernel/default.nix: Terminus 8x16, 480x100 characters
+  # The console font is built into the kernel (modules/nixos/monolithic-kernel: Terminus 8x16, 480x100 characters
   # on the 3840x1600 screen), so no font is set here: setfont would only swap it for itself.
   console.enable = true;
   console.earlySetup = true;

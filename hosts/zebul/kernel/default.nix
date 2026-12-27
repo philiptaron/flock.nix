@@ -1,11 +1,51 @@
 { lib, pkgs, ... }:
 
+let
+  # The kernel whose version, source and config zebul's is made from
+  stock = pkgs.linuxKernel.kernels.linux_7_3;
+  stockPackages = pkgs.linuxKernel.packages.linux_7_3;
+
+  nvidia = {
+    inherit (stockPackages.nvidiaPackages.latest) version;
+    inherit (stockPackages.nvidiaPackages.latest.open) src;
+  };
+  # The prebuilt parts of NVIDIA's driver, for make: a patch can't carry an object file.
+  nvidiaObjects =
+    let
+      objects = pkgs.callPackage ./nvidia/objects.nix nvidia;
+    in
+    [
+      "NVIDIA_BINARY_OBJECT=${objects}/nv-kernel.o"
+      "NVIDIA_MODESET_BINARY_OBJECT=${objects}/nv-modeset-kernel.o"
+    ];
+in
 {
-  # modules.txt lists the modules zebul loads, one name per line, the form `make localmodconfig
-  # LSMOD=modules.txt` takes, for a config cut down from nixpkgs' to build in a fraction of the time:
-  # nixpkgs' builds about 7,500 modules and zebul loads about 170. It's a snapshot of /proc/modules
-  # (`cut -d ' ' -f 1 /proc/modules | sort`), so add to it whatever turns out to be missing.
-  boot.kernelPackages = pkgs.linuxKernel.packages.linux_7_3;
+  # ../../../modules/nixos/monolithic-kernel builds the kernel, with every driver in it, and says how to
+  # change what it has.
+  # - modules.txt is a snapshot of the modules zebul had loaded when its kernel still had them
+  # - modules-wanted.txt has those to build besides, for what's only plugged in or started now and then
+  # - force.config has options to set over that
+  boot.monolithicKernel = {
+    enable = true;
+    inherit stock;
+    configfile = ./config;
+    modules = [
+      ./modules.txt
+      ./modules-wanted.txt
+    ];
+    force = [ ./force.config ];
+    makeFlags = nvidiaObjects;
+  };
+
+  # It makes a screen when it starts, which would be the console's
+  boot.extraModprobeConfig = ''
+    options vkms create_default_dev=0
+  '';
+
+  # The commands for ZFS, which is built in. No pool is mounted at boot, so NixOS's services for
+  # it are left out. Pools keep the ID of the host that has them.
+  environment.systemPackages = [ pkgs.zfs_master ];
+  networking.hostId = "69281921";
 
   # Suppress the codec-less AMD HD-audio controller (0000:17:00.6) that this
   # MSI X670E board exposes. It has no codec wired to it, so every boot logs
@@ -48,27 +88,38 @@
       patch = ./0001-ALSA-usb-audio-Ask-each-clock-for-its-sample-rates-o.patch;
     }
 
-    # initcall_debug reports each module's init as taking the time since whichever initcall started
-    # last, because one shared start time is overwritten as udev loads modules in parallel: nvidia's
-    # 1.57 s probe came out as 27 ms. Time each initcall separately. From the
-    # initcall-debug-calltime-7.3.8 branch of the Linux h clone; its initcall-debug-calltime branch
-    # has it on mainline.
+    # The driver for the board's fan controller, which fancontrol uses (../hardware.nix). It's not in
+    # the kernel upstream; the patch is generated from nixpkgs' package of it: see
+    # nct6687/default.nix. force.config turns it on.
     {
-      name = "init: Time each initcall separately for initcall_debug";
-      patch = ./0001-init-Time-each-initcall-separately-for-initcall_debu.patch;
+      name = "hwmon: add nct6687";
+      patch = pkgs.callPackage ./nct6687 { inherit (stockPackages.nct6687d) src; };
     }
 
-    # Build Terminus 8x16 into the kernel, and draw the console in it from the kernel's first line
-    # on. setfont can't do that: the console starts in a built-in font until systemd-vconsole-setup
-    # runs, and fbcon goes back to a built-in font whenever it moves to a new framebuffer, as when
-    # nvidia-drm takes over from simpledrm. With the font built in, the console, and bootvine on it,
-    # is in one font throughout. The patch is generated: see terminus-8x16/default.nix.
+    # NVIDIA's open driver, which isn't in the kernel upstream either. The version is that of
+    # the driver's userspace (../hardware.nix), and the patch is generated: see nvidia/default.nix.
+    # force.config turns it on.
     {
-      name = "lib/fonts: add Terminus 8x16 font";
-      patch = pkgs.callPackage ./terminus-8x16 { };
-      structuredExtraConfig.FONT_TER8x16 = lib.kernel.yes;
+      name = "gpu: import NVIDIA's open kernel modules";
+      patch = pkgs.callPackage ./nvidia nvidia;
     }
-  ];
-
-  boot.kernelParams = [ "fbcon=font:TER8x16" ];
+  ]
+  # What builds NVIDIA's driver into the kernel, from the zebul-7.3.11 branch of the Linux h clone. The
+  # first gives a directory a list of what the kernel exports, which NVIDIA's conftest.sh asks about, by
+  # building it after the others.
+  ++
+    map
+      (patch: {
+        name = lib.removeSuffix ".patch" (baseNameOf patch);
+        inherit patch;
+      })
+      [
+        ./nvidia/0001-kbuild-build-directories-that-ask-for-the-kernel-s-e.patch
+        ./nvidia/0002-gpu-build-NVIDIA-s-open-kernel-modules-with-the-kern.patch
+        ./nvidia/0003-gpu-nvidia-open-Probe-the-GPU-synchronously.patch
+        ./nvidia/0004-gpu-nvidia-open-Leave-DMODULE-to-the-kernel-s-build.patch
+        ./nvidia/0005-gpu-nvidia-open-Link-the-files-the-modules-share-onc.patch
+        ./nvidia/0006-gpu-nvidia-open-Let-the-driver-be-built-in.patch
+        ./nvidia/0007-gpu-nvidia-open-Have-suspend-wait-while-the-built-in.patch
+      ];
 }

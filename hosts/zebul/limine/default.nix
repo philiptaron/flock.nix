@@ -1,5 +1,5 @@
 # Limine with Terminus 8x16 as its built-in font, the same font the kernel draws the console in
-# (kernel/terminus-8x16), so the boot menu, the kernel's console and bootvine share one font.
+# (modules/nixos/monolithic-kernel/terminus-8x16), so the boot menu, the kernel's console and bootvine share one font.
 #
 # The font is built in rather than loaded with `term_font`: a font file would have to live on the
 # ESP, where files have been unreliable. builtin-font.py rewrites Limine's `builtin_font` array from

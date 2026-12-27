@@ -1,0 +1,136 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 11:34:07 -0800
+Subject: [PATCH] gpu: build NVIDIA's open kernel modules with the kernel
+
+Build the directory late, as conftest.sh looks up symbols in
+Module.symvers. Edit conftest.sh to take that list's path from the
+environment.
+
+The files that don't depend on the kernel are prebuilt, as two objects
+whose paths are given to make. nvidia-modeset's uses the kernel's lib/xz.
+---
+ Kbuild                              |  2 ++
+ drivers/gpu/nvidia-open/Kbuild      | 38 +++++++++++++++++++++++++++++
+ drivers/gpu/nvidia-open/Kconfig     | 26 ++++++++++++++++++++
+ drivers/gpu/nvidia-open/conftest.sh |  2 +-
+ drivers/video/Kconfig               |  2 ++
+ 5 files changed, 69 insertions(+), 1 deletion(-)
+ create mode 100644 drivers/gpu/nvidia-open/Kbuild
+ create mode 100644 drivers/gpu/nvidia-open/Kconfig
+
+diff --git a/Kbuild b/Kbuild
+index f0838888a80b68..5eb93f9f57a863 100644
+--- a/Kbuild
++++ b/Kbuild
+@@ -123,6 +123,8 @@ obj-$(CONFIG_DRM_HEADER_TEST)	+= include/
+ # built. Build these directories last, and list vmlinux's exports for them in
+ # .exports/Module.symvers.
+ 
++late-$(CONFIG_NVIDIA_OPEN)	+= drivers/gpu/nvidia-open/
++
+ ifneq ($(strip $(late-y) $(late-m)),)
+ 
+ exports-libs := $(filter %/lib.a, $(KBUILD_VMLINUX_OBJS))
+diff --git a/drivers/gpu/nvidia-open/Kbuild b/drivers/gpu/nvidia-open/Kbuild
+new file mode 100644
+index 00000000000000..c9249e3e4c0a72
+--- /dev/null
++++ b/drivers/gpu/nvidia-open/Kbuild
+@@ -0,0 +1,38 @@
++# SPDX-License-Identifier: GPL-2.0-only
++#
++# Build NVIDIA's open kernel modules with the kernel.
++#
++# Kbuild.nvidia is NVIDIA's own. Make changes here, not in NVIDIA's files, to keep
++# new versions easy to import.
++
++# NVIDIA's Makefile sets these in an out-of-tree build
++NV_KERNEL_SOURCES := $(abspath $(srctree))
++NV_KERNEL_OUTPUT := $(abspath $(objtree))
++NV_KERNEL_MODULES := nvidia nvidia-uvm nvidia-modeset nvidia-drm
++NV_SPECTRE_V2 := 0
++export IGNORE_PREEMPT_RT_PRESENCE := 1
++
++# The top-level Kbuild makes this, as there's no Module.symvers yet
++NV_EXPORTS := $(objtree)/.exports/Module.symvers
++export NV_MODULE_SYMVERS := $(abspath $(NV_EXPORTS))
++export IGNORE_MISSING_MODULE_SYMVERS := 1
++
++# conftest.sh writes its headers to the object tree
++ccflags-y += -I$(abspath $(obj))
++
++include $(src)/Kbuild.nvidia
++
++# Run conftest.sh again when the exports or the config change
++$(foreach kind, FUNCTION GENERIC MACRO SYMBOL TYPE, \
++  $(patsubst %, $(obj)/conftest/compile-tests/%.h, \
++    $(NV_CONFTEST_$(kind)_COMPILE_TESTS))): \
++  $(NV_EXPORTS) $(objtree)/include/config/auto.conf
++
++# Rebuild the objects when conftest.sh's headers change
++$(addprefix $(obj)/, $(NV_OBJECTS_DEPEND_ON_CONFTEST)): $(NV_CONFTEST_HEADERS)
++
++# Only NVIDIA's installer needs these
++always-y := $(filter-out $(NVIDIA_INTERFACE) $(NVIDIA_MODESET_INTERFACE), \
++	      $(always-y))
++
++clean-files += conftest
+diff --git a/drivers/gpu/nvidia-open/Kconfig b/drivers/gpu/nvidia-open/Kconfig
+new file mode 100644
+index 00000000000000..976503d7d6148b
+--- /dev/null
++++ b/drivers/gpu/nvidia-open/Kconfig
+@@ -0,0 +1,26 @@
++# SPDX-License-Identifier: GPL-2.0-only
++config NVIDIA_OPEN
++	tristate "NVIDIA open GPU kernel modules"
++	depends on DRM && PCI && X86_64 && m
++	depends on ACPI_VIDEO
++	depends on DEVICE_PRIVATE && TRANSPARENT_HUGEPAGE
++	select CRYPTO_AEAD
++	select DRM_DISPLAY_HDCP_HELPER
++	select DRM_DISPLAY_HELPER
++	select DRM_KMS_HELPER
++	select DRM_TTM_HELPER
++	select HMM_MIRROR
++	select MMU_NOTIFIER
++	select XZ_DEC
++	help
++	  NVIDIA's open kernel modules, for Turing and later GPUs. They need
++	  userspace and firmware of the same version.
++
++	  The parts that don't depend on the kernel are prebuilt. Build them
++	  from src/ in NVIDIA's open-gpu-kernel-modules, and give make their
++	  paths:
++
++	    make NVIDIA_BINARY_OBJECT=/path/to/nv-kernel.o \
++	         NVIDIA_MODESET_BINARY_OBJECT=/path/to/nv-modeset-kernel.o
++
++	  They can only be modules.
+diff --git a/drivers/gpu/nvidia-open/conftest.sh b/drivers/gpu/nvidia-open/conftest.sh
+index 05ebfa67036fd7..493cd713b0bd78 100755
+--- a/drivers/gpu/nvidia-open/conftest.sh
++++ b/drivers/gpu/nvidia-open/conftest.sh
+@@ -15,7 +15,7 @@ XEN_PRESENT=1
+ PREEMPT_RT_PRESENT=0
+ 
+ NVIDIA_OOT_PATH="/usr/src/nvidia/nvidia-public"
+-MODULE_SYMVERS_PATHS="$OUTPUT/Module.symvers"
++MODULE_SYMVERS_PATHS="${NV_MODULE_SYMVERS:-$OUTPUT/Module.symvers}"
+ 
+ # Also search in out-of-tree Module.symvers on Tegra
+ if [ -d ${NVIDIA_OOT_PATH} ]; then
+diff --git a/drivers/video/Kconfig b/drivers/video/Kconfig
+index a7144d275f54e2..36749c306d1c82 100644
+--- a/drivers/video/Kconfig
++++ b/drivers/video/Kconfig
+@@ -44,6 +44,8 @@ source "drivers/gpu/nova-core/Kconfig"
+ 
+ source "drivers/gpu/drm/Kconfig"
+ 
++source "drivers/gpu/nvidia-open/Kconfig"
++
+ menu "Frame buffer Devices"
+ source "drivers/video/fbdev/Kconfig"
+ endmenu

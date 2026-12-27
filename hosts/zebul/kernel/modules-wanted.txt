@@ -1,0 +1,21 @@
+# Modules to build that modules.txt, a snapshot of what was loaded, doesn't have, nor the list for every
+# machine, ../../../modules/nixos/monolithic-kernel/modules-wanted.txt. Each line is a module's name, and
+# the driver's or feature's whole chain of dependencies comes with it.
+
+# Devices that a program provides: whole USB devices with vhci_hcd, from a program or another machine; and a
+# Bluetooth adapter with hci_vhci. vkms is a monitor that isn't there, for running a compositor.
+hci_vhci
+vhci_hcd
+vkms
+
+# Captures of what goes between virtual machines and the host, and a virtual machine's sound card
+virtio_snd
+vsockmon
+
+# Game controllers
+hid_playstation
+xpad
+
+# perf's memory controller and L3 counters, and Wine's synchronization primitives
+amd_uncore
+ntsync

@@ -1,0 +1,159 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 11:36:47 -0800
+Subject: [PATCH] gpu: nvidia-open: Let the driver be built in
+
+The GPU takes 1.5 s to start, and init would wait for an initcall or an
+asynchronous probe. Call the four modules' init functions from a kthread
+instead.
+
+It can still be running when init memory is freed, so builtin.h makes
+__init and __initdata empty.
+---
+ drivers/gpu/nvidia-open/Kbuild    |  9 +++++-
+ drivers/gpu/nvidia-open/Kconfig   |  8 +++--
+ drivers/gpu/nvidia-open/builtin.h | 24 ++++++++++++++
+ drivers/gpu/nvidia-open/start.c   | 54 +++++++++++++++++++++++++++++++
+ 4 files changed, 92 insertions(+), 3 deletions(-)
+ create mode 100644 drivers/gpu/nvidia-open/builtin.h
+ create mode 100644 drivers/gpu/nvidia-open/start.c
+
+diff --git a/drivers/gpu/nvidia-open/Kbuild b/drivers/gpu/nvidia-open/Kbuild
+index fe1b4f5a4bae38..6ce3c54f536474 100644
+--- a/drivers/gpu/nvidia-open/Kbuild
++++ b/drivers/gpu/nvidia-open/Kbuild
+@@ -1,6 +1,6 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+ #
+-# Build NVIDIA's open kernel modules with the kernel.
++# Build NVIDIA's open GPU driver with the kernel, as modules or built in.
+ #
+ # Kbuild.nvidia is NVIDIA's own. Make changes here, not in NVIDIA's files, to keep
+ # new versions easy to import.
+@@ -42,6 +42,13 @@ clean-files += conftest
+ 
+ ifeq ($(CONFIG_NVIDIA_OPEN),y)
+ 
++# Kbuild.nvidia only makes modules
++obj-y := $(obj-m) start.o
++obj-m :=
++$(call ASSIGN_PER_OBJ_CFLAGS, \
++  $(NVIDIA_OBJECTS) $(NVIDIA_UVM_OBJECTS) $(NVIDIA_MODESET_OBJECTS) \
++  $(NVIDIA_DRM_OBJECTS), -include $(src)/builtin.h)
++
+ # Each module has copies of these files. The kernel only needs nvidia's.
+ nvidia-uvm-y := $(filter-out %/nv-kthread-q.o %/nvstatus.o, $(nvidia-uvm-y))
+ nvidia-modeset-y := $(filter-out %/nv-kthread-q.o, $(nvidia-modeset-y))
+diff --git a/drivers/gpu/nvidia-open/Kconfig b/drivers/gpu/nvidia-open/Kconfig
+index 976503d7d6148b..16c2bfdde54f7d 100644
+--- a/drivers/gpu/nvidia-open/Kconfig
++++ b/drivers/gpu/nvidia-open/Kconfig
+@@ -1,7 +1,7 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+ config NVIDIA_OPEN
+ 	tristate "NVIDIA open GPU kernel modules"
+-	depends on DRM && PCI && X86_64 && m
++	depends on DRM && PCI && X86_64
+ 	depends on ACPI_VIDEO
+ 	depends on DEVICE_PRIVATE && TRANSPARENT_HUGEPAGE
+ 	select CRYPTO_AEAD
+@@ -23,4 +23,8 @@ config NVIDIA_OPEN
+ 	    make NVIDIA_BINARY_OBJECT=/path/to/nv-kernel.o \
+ 	         NVIDIA_MODESET_BINARY_OBJECT=/path/to/nv-modeset-kernel.o
+ 
+-	  They can only be modules.
++	  Built in, they start on a thread, so that init doesn't wait for the
++	  GPU. Use an initramfs: without one, the kernel waits for all device
++	  probes before it mounts the root. It may need the firmware too.
++
++	  To link, the prebuilt objects can't both define nvstatusToString().
+diff --git a/drivers/gpu/nvidia-open/builtin.h b/drivers/gpu/nvidia-open/builtin.h
+new file mode 100644
+index 00000000000000..9c334788caa6e4
+--- /dev/null
++++ b/drivers/gpu/nvidia-open/builtin.h
+@@ -0,0 +1,24 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++/*
++ * Included before each of NVIDIA's files when the driver is built in.
++ *
++ * start.c calls the init functions, and can do so after init memory is freed.
++ * Keep them out of it, and have module_init() define a function to call.
++ */
++#ifndef _NV_BUILTIN_H_
++#define _NV_BUILTIN_H_
++
++#include <linux/init.h>
++#include <linux/module.h>
++
++#undef __init
++#define __init
++#undef __initdata
++#define __initdata
++
++#undef module_init
++#define module_init(fn)			\
++	int nv_builtin_##fn(void);	\
++	int nv_builtin_##fn(void) { return fn(); }
++
++#endif
+diff --git a/drivers/gpu/nvidia-open/start.c b/drivers/gpu/nvidia-open/start.c
+new file mode 100644
+index 00000000000000..feeb841cb77755
+--- /dev/null
++++ b/drivers/gpu/nvidia-open/start.c
+@@ -0,0 +1,54 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Start NVIDIA's built-in driver on a thread. The GPU takes 1.5 s, and init would
++ * wait for an initcall or an asynchronous probe.
++ */
++
++#include <linux/err.h>
++#include <linux/init.h>
++#include <linux/kthread.h>
++#include <linux/ktime.h>
++#include <linux/printk.h>
++
++/* builtin.h's module_init() defines these */
++int nv_builtin_nvidia_init_module(void);
++int nv_builtin_nvkms_init(void);
++int nv_builtin_uvm_init_entry(void);
++int nv_builtin_nv_linux_drm_init(void);
++
++/* do_one_initcall() is __init, so do its initcall_debug report here */
++static int nv_start_one(initcall_t init)
++{
++	ktime_t start = ktime_get();
++	int ret = init();
++
++	if (initcall_debug)
++		printk(KERN_DEBUG "initcall %pS returned %d after %lld usecs\n",
++		       init, ret, ktime_us_delta(ktime_get(), start));
++	return ret;
++}
++
++static int nv_start(void *unused)
++{
++	int modeset;
++
++	if (nv_start_one(nv_builtin_nvidia_init_module))
++		return 0;
++
++	modeset = nv_start_one(nv_builtin_nvkms_init);
++	nv_start_one(nv_builtin_uvm_init_entry);
++
++	/* Last, so that the rest is ready when the DRM device appears */
++	if (!modeset)
++		nv_start_one(nv_builtin_nv_linux_drm_init);
++
++	return 0;
++}
++
++/* The thread exits when it's done. Nothing has to stop or reap it. */
++static int __init nv_start_init(void)
++{
++	return PTR_ERR_OR_ZERO(kthread_run(nv_start, NULL, "nvidia-start"));
++}
++/* After the kernel's own initcalls, as for a module */
++late_initcall_sync(nv_start_init);

@@ -1,0 +1,29 @@
+--- a/drivers/hwmon/Kconfig
++++ b/drivers/hwmon/Kconfig
+@@ -1786,6 +1786,16 @@
+ 	  This driver can also be built as a module. If so, the module
+ 	  will be called nct6694-hwmon.
+ 
++config SENSORS_NCT6687
++	tristate "Nuvoton NCT6687-R, with fan control"
++	depends on HAS_IOPORT
++	help
++	  Fred78290's nct6687d driver for the NCT6687-R, an embedded controller on
++	  MSI boards. Unlike SENSORS_NCT6683, it can set the fans' speeds.
++
++	  To compile this driver as a module, choose M here: the module will
++	  be called nct6687.
++
+ config SENSORS_NCT6775_CORE
+ 	tristate
+ 	select REGMAP
+--- a/drivers/hwmon/Makefile
++++ b/drivers/hwmon/Makefile
+@@ -182,6 +182,7 @@
+ obj-$(CONFIG_SENSORS_MENF21BMC_HWMON) += menf21bmc_hwmon.o
+ obj-$(CONFIG_SENSORS_MR75203)	+= mr75203.o
+ obj-$(CONFIG_SENSORS_NCT6683)	+= nct6683.o
++obj-$(CONFIG_SENSORS_NCT6687)	+= nct6687.o
+ obj-$(CONFIG_SENSORS_NCT6694)	+= nct6694-hwmon.o
+ obj-$(CONFIG_SENSORS_NCT6775_CORE) += nct6775-core.o
+ nct6775-objs			:= nct6775-platform.o

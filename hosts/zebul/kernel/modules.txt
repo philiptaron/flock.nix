@@ -145,7 +145,6 @@ snd_usbmidi_lib
 soundcore
 sp5100_tco
 spd5118
-tiny_power_button
 ttm
 tun
 uhid

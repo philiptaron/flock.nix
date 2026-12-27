@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 11:36:23 -0800
+Subject: [PATCH] gpu: nvidia-open: Link the files the modules share once when
+ built in
+
+If a new version shares another file, the kernel will not link.
+---
+ drivers/gpu/nvidia-open/Kbuild | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/drivers/gpu/nvidia-open/Kbuild b/drivers/gpu/nvidia-open/Kbuild
+index b37730047b8791..fe1b4f5a4bae38 100644
+--- a/drivers/gpu/nvidia-open/Kbuild
++++ b/drivers/gpu/nvidia-open/Kbuild
+@@ -39,3 +39,12 @@ always-y := $(filter-out $(NVIDIA_INTERFACE) $(NVIDIA_MODESET_INTERFACE), \
+ 	      $(always-y))
+ 
+ clean-files += conftest
++
++ifeq ($(CONFIG_NVIDIA_OPEN),y)
++
++# Each module has copies of these files. The kernel only needs nvidia's.
++nvidia-uvm-y := $(filter-out %/nv-kthread-q.o %/nvstatus.o, $(nvidia-uvm-y))
++nvidia-modeset-y := $(filter-out %/nv-kthread-q.o, $(nvidia-modeset-y))
++nvidia-drm-y := $(filter-out %/nv-kthread-q.o %/nv-pci-table.o, $(nvidia-drm-y))
++
++endif

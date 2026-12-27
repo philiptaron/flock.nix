@@ -100,12 +100,26 @@ in
       force = [ ./force.config ];
     };
 
+    boot.kernelPatches = [
+      # Build Terminus 8x16 into the kernel, and draw the console in it from the kernel's first line
+      # on. setfont can't do that: the console starts in a built-in font until systemd-vconsole-setup
+      # runs, and fbcon goes back to a built-in font whenever it moves to a new framebuffer, as when
+      # nvidia-drm takes over from simpledrm. With the font built in, the console, and bootvine on it,
+      # is in one font throughout. The patch is generated: see terminus-8x16/default.nix. force.config
+      # turns the font on.
+      {
+        name = "lib/fonts: add Terminus 8x16 font";
+        patch = pkgs.callPackage ./terminus-8x16 { };
+      }
+    ]
     # ZFS, with its driver built from the same source as its commands, pkgs.zfs_master. force.config turns
     # it on.
-    boot.kernelPatches = pkgs.zfs_master.builtinPatches {
+    ++ pkgs.zfs_master.builtinPatches {
       kernel = cfg.stock;
       inherit (cfg) configfile;
     };
+
+    boot.kernelParams = [ "fbcon=font:TER8x16" ];
 
     # NixOS's module for systemd-boot goes by this, which only nixpkgs' own kernels say about themselves.
     boot.kernel.features.efiBootStub = true;

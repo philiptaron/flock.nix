@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 11:36:47 -0800
+Subject: [PATCH] gpu: nvidia-open: Have suspend wait while the built-in driver
+ starts
+
+Otherwise it could suspend the GPU between two init functions.
+
+lock_system_sleep() would also hold up systemd, which calls reboot() early
+in boot.
+---
+ drivers/gpu/nvidia-open/start.c | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/drivers/gpu/nvidia-open/start.c b/drivers/gpu/nvidia-open/start.c
+index feeb841cb77755..5b6d134fa3745c 100644
+--- a/drivers/gpu/nvidia-open/start.c
++++ b/drivers/gpu/nvidia-open/start.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include <linux/err.h>
++#include <linux/freezer.h>
+ #include <linux/init.h>
+ #include <linux/kthread.h>
+ #include <linux/ktime.h>
+@@ -32,6 +33,12 @@ static int nv_start(void *unused)
+ {
+ 	int modeset;
+ 
++	/*
++	 * Make suspend wait for this. Don't use lock_system_sleep(): systemd calls
++	 * reboot() early in boot, which takes the same lock.
++	 */
++	set_freezable();
++
+ 	if (nv_start_one(nv_builtin_nvidia_init_module))
+ 		return 0;
+ 
