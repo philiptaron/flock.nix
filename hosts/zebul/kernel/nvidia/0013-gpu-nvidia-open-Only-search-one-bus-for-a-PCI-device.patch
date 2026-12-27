@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 16:17:09 -0800
+Subject: [PATCH] gpu: nvidia-open: Only search one bus for a PCI device
+
+The driver looks for a device in every slot of every bus as it starts,
+and each lookup walked all of the system's devices. That took 49 ms.
+---
+ drivers/gpu/nvidia-open/nvidia/os-pci.c | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/nvidia-open/nvidia/os-pci.c b/drivers/gpu/nvidia-open/nvidia/os-pci.c
+index 4190c59e634aac..43c287e1916d0b 100644
+--- a/drivers/gpu/nvidia-open/nvidia/os-pci.c
++++ b/drivers/gpu/nvidia-open/nvidia/os-pci.c
+@@ -36,12 +36,15 @@ void* NV_API_CALL os_pci_init_handle(
+ )
+ {
+     struct pci_dev *dev;
++    struct pci_bus *pci_bus;
+     unsigned int devfn = PCI_DEVFN(slot, function);
+ 
+     if (!NV_MAY_SLEEP())
+         return NULL;
+ 
+-    dev = NV_GET_DOMAIN_BUS_AND_SLOT(domain, bus, devfn);
++    /* Only search this bus: the driver tries every slot of every bus */
++    pci_bus = pci_find_bus(domain, bus);
++    dev = pci_bus ? pci_get_slot(pci_bus, devfn) : NULL;
+     if (dev != NULL)
+     {
+         if (vendor) *vendor = dev->vendor;
