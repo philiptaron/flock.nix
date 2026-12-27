@@ -1,0 +1,79 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 16:55:15 -0800
+Subject: [PATCH] x86/apic: Calibrate the timer for 20 ms, not 100
+
+Boot waits for this on CPUs without a TSC deadline timer, such as Zen 4.
+In a VM, the results agree to within 3 ppm.
+---
+ arch/x86/kernel/apic/apic.c | 21 +++++++++++----------
+ 1 file changed, 11 insertions(+), 10 deletions(-)
+
+diff --git a/arch/x86/kernel/apic/apic.c b/arch/x86/kernel/apic/apic.c
+index 90025451ace2fa..c2c322732840f4 100644
+--- a/arch/x86/kernel/apic/apic.c
++++ b/arch/x86/kernel/apic/apic.c
+@@ -649,7 +649,8 @@ void lapic_update_tsc_freq(void)
+  * back to normal later in the boot process).
+  */
+ 
+-#define LAPIC_CAL_LOOPS		(HZ/10)
++#define LAPIC_CAL_MS		20
++#define LAPIC_CAL_LOOPS		(HZ * LAPIC_CAL_MS / 1000)
+ 
+ static __initdata int lapic_cal_loops = -1;
+ static __initdata long lapic_cal_t1, lapic_cal_t2;
+@@ -691,8 +692,8 @@ static void __init lapic_cal_handler(struct clock_event_device *dev)
+ static int __init
+ calibrate_by_pmtimer(u32 deltapm, long *delta, long *deltatsc)
+ {
+-	const long pm_100ms = PMTMR_TICKS_PER_SEC / 10;
+-	const long pm_thresh = pm_100ms / 100;
++	const long pm_expected = PMTMR_TICKS_PER_SEC * LAPIC_CAL_MS / 1000;
++	const long pm_thresh = pm_expected / 100;
+ 	unsigned long mult;
+ 	u64 res;
+ 
+@@ -708,19 +709,19 @@ calibrate_by_pmtimer(u32 deltapm, long *delta, long *deltatsc)
+ 
+ 	mult = clocksource_hz2mult(PMTMR_TICKS_PER_SEC, 22);
+ 
+-	if (deltapm > (pm_100ms - pm_thresh) &&
+-	    deltapm < (pm_100ms + pm_thresh)) {
++	if (deltapm > (pm_expected - pm_thresh) &&
++	    deltapm < (pm_expected + pm_thresh)) {
+ 		apic_pr_verbose("... PM-Timer result ok\n");
+ 		return 0;
+ 	}
+ 
+ 	res = (((u64)deltapm) *  mult) >> 22;
+ 	do_div(res, 1000000);
+-	pr_warn("APIC calibration not consistent with PM-Timer: %ldms instead of 100ms\n",
+-		(long)res);
++	pr_warn("APIC calibration not consistent with PM-Timer: %ldms instead of %dms\n",
++		(long)res, LAPIC_CAL_MS);
+ 
+ 	/* Correct the lapic counter value */
+-	res = (((u64)(*delta)) * pm_100ms);
++	res = (((u64)(*delta)) * pm_expected);
+ 	do_div(res, deltapm);
+ 	pr_info("APIC delta adjusted to PM-Timer: "
+ 		"%lu (%ld)\n", (unsigned long)res, *delta);
+@@ -728,7 +729,7 @@ calibrate_by_pmtimer(u32 deltapm, long *delta, long *deltatsc)
+ 
+ 	/* Correct the tsc counter value */
+ 	if (boot_cpu_has(X86_FEATURE_TSC)) {
+-		res = (((u64)(*deltatsc)) * pm_100ms);
++		res = (((u64)(*deltatsc)) * pm_expected);
+ 		do_div(res, deltapm);
+ 		apic_pr_verbose("TSC delta adjusted to PM-Timer: %lu (%ld)\n",
+ 				(unsigned long)res, *deltatsc);
+@@ -835,7 +836,7 @@ static int __init calibrate_APIC_clock(void)
+ 
+ 	/*
+ 	 * Setup the APIC counter to maximum. There is no way the lapic
+-	 * can underflow in the 100ms detection time frame
++	 * can underflow in the detection time frame
+ 	 */
+ 	__setup_APIC_LVTT(0xffffffff, 0, 0);
+ 

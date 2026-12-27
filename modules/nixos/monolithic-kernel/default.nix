@@ -101,6 +101,13 @@ in
     };
 
     boot.kernelPatches = [
+      # The boot waits 0.1 s for the timer of the CPU's interrupt controller to be compared with the TSC. A
+      # fifth of that does as well: in a virtual machine the results are within 3 ppm.
+      {
+        name = "x86/apic: calibrate the timer for 20 ms, not 100";
+        patch = ./0001-x86-apic-Calibrate-the-timer-for-20-ms-not-100.patch;
+      }
+
       # Build Terminus 8x16 into the kernel, and draw the console in it from the kernel's first line
       # on. setfont can't do that: the console starts in a built-in font until systemd-vconsole-setup
       # runs, and fbcon goes back to a built-in font whenever it moves to a new framebuffer, as when
