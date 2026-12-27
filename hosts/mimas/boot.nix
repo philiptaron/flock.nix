@@ -23,6 +23,13 @@
   # (see configuration.nix); never take a pool another system may still have open.
   boot.zfs.forceImportRoot = false;
 
+  # Wait for the pool's partition (disks.nix), instead of looking for it once a second. With the drivers built
+  # in, the first look came before udev had made the links it's found by.
+  boot.initrd.systemd.services.zfs-import-mimas = {
+    wants = [ "dev-disk-by\\x2dpartlabel-mimas\\x2dzfs.device" ];
+    after = [ "dev-disk-by\\x2dpartlabel-mimas\\x2dzfs.device" ];
+  };
+
   # Scrub monthly; TRIM weekly (`services.zfs.trim`, on by default), with the pool's `autotrim`
   # off (see install.sh).
   services.zfs.autoScrub.enable = true;
