@@ -1,0 +1,54 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 15:18:06 -0800
+Subject: [PATCH] gpu: nvidia-open: Start right after DRM
+
+The start waited 0.4 s for drivers that it doesn't need, mostly USB and
+network ones.
+---
+ drivers/gpu/Makefile            | 5 +++++
+ drivers/gpu/nvidia-open/Kbuild  | 2 +-
+ drivers/gpu/nvidia-open/start.c | 4 ++--
+ 3 files changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/gpu/Makefile b/drivers/gpu/Makefile
+index e372fc02139fe0..a06c72ba1759a2 100644
+--- a/drivers/gpu/Makefile
++++ b/drivers/gpu/Makefile
+@@ -8,6 +8,11 @@ obj-y			+= host1x/ drm/ vga/ tests/
+ obj-$(CONFIG_IMX_IPUV3_CORE)	+= ipu-v3/
+ obj-$(CONFIG_TRACE_GPU_MEM)		+= trace/
+ 
++# After drm/, whose initcalls it needs. The rest is linked last.
++ifeq ($(CONFIG_NVIDIA_OPEN),y)
++obj-y			+= nvidia-open/start.o
++endif
++
+ # nova-core and nova-drm are built from this Makefile so nova-drm's dependency
+ # on nova-core can be expressed as a plain Make prerequisite rather than a
+ # recursive sub-make. This is a temporary workaround until the Rust build
+diff --git a/drivers/gpu/nvidia-open/Kbuild b/drivers/gpu/nvidia-open/Kbuild
+index 6ce3c54f536474..30037c1d966fda 100644
+--- a/drivers/gpu/nvidia-open/Kbuild
++++ b/drivers/gpu/nvidia-open/Kbuild
+@@ -43,7 +43,7 @@ clean-files += conftest
+ ifeq ($(CONFIG_NVIDIA_OPEN),y)
+ 
+ # Kbuild.nvidia only makes modules
+-obj-y := $(obj-m) start.o
++obj-y := $(obj-m)
+ obj-m :=
+ $(call ASSIGN_PER_OBJ_CFLAGS, \
+   $(NVIDIA_OBJECTS) $(NVIDIA_UVM_OBJECTS) $(NVIDIA_MODESET_OBJECTS) \
+diff --git a/drivers/gpu/nvidia-open/start.c b/drivers/gpu/nvidia-open/start.c
+index d95582abf8d75a..25b8a77305713a 100644
+--- a/drivers/gpu/nvidia-open/start.c
++++ b/drivers/gpu/nvidia-open/start.c
+@@ -66,5 +66,5 @@ static int __init nv_start_init(void)
+ {
+ 	return PTR_ERR_OR_ZERO(kthread_run(nv_start, NULL, "nvidia-start"));
+ }
+-/* After the kernel's own initcalls, as for a module */
+-late_initcall_sync(nv_start_init);
++/* Runs after DRM's initcalls, but before most drivers' */
++device_initcall(nv_start_init);

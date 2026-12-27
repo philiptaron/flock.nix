@@ -108,9 +108,9 @@ in
   # first gives a directory a list of what the kernel exports, which NVIDIA's conftest.sh asks about, by
   # building it after the others.
   #
-  # The last three are for the boot. fbcon waits for nvidia-drm, so that the driver can start the GPU without
+  # The last four are for the boot. fbcon waits for nvidia-drm, so that the driver can start the GPU without
   # the console lock, which PID 1 needs: it waited 1.35 s for that. fbcon starts on simpledrm if the driver
-  # fails, or after 10 s.
+  # fails, or after 10 s. The driver starts once DRM is there, not after every other one.
   ++
     map
       (patch: {
@@ -128,5 +128,6 @@ in
         ./nvidia/0008-fbcon-Let-a-driver-hold-off-the-deferred-takeover.patch
         ./nvidia/0009-gpu-nvidia-open-Start-fbcon-on-nvidia-drm.patch
         ./nvidia/0010-gpu-nvidia-open-Don-t-make-init-wait-for-the-console.patch
+        ./nvidia/0011-gpu-nvidia-open-Start-right-after-DRM.patch
       ];
 }
