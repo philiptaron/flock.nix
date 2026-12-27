@@ -1,0 +1,128 @@
+# Modules that every machine's kernel has built in, besides those it had loaded. Each line is a module's
+# name, and the driver's or feature's whole chain of dependencies comes with it.
+
+# USB disks and network adapters
+cdc_ether
+r8152
+r8153_ecm
+sd_mod
+uas
+usb_storage
+
+# What `ss` lists each kind of socket with; without its module, a kind is missing or comes from /proc
+af_packet_diag
+inet_diag
+mptcp_diag
+netlink_diag
+raw_diag
+tcp_diag
+udp_diag
+unix_diag
+vsock_diag
+
+# Filesystems on other people's disks, and on installer images.
+exfat
+isofs
+squashfs
+udf
+
+# Devices that a program provides, as FUSE is for filesystems: block devices with ublk, over
+# io_uring, and nbd, for qemu-nbd's disk images; character devices with cuse; and keyboards, mice and
+# gamepads with uinput
+cuse
+nbd
+ublk_drv
+uinput
+
+# Encrypted disks, and signed images
+dm_crypt
+dm_verity
+xts
+
+# Containers, and hosting virtual machines. vfio gives one a real PCI device, and vsock is a socket
+# between it and the host.
+br_netfilter
+bridge
+iommufd
+macvlan
+nft_limit
+nft_log
+nft_masq
+nft_nat
+nft_redir
+nft_reject_inet
+veth
+vfio
+vfio_iommu_type1
+vfio_pci
+vhost_net
+vhost_vsock
+virtiofs
+vsock_loopback
+
+# Being a virtual machine, to try this kernel in one: QEMU's virtio devices, and the filesystem NixOS's
+# build-vm shares the host's store with
+9p
+9pnet_virtio
+virtio_balloon
+virtio_blk
+virtio_console
+virtio_crypto
+virtio_gpu
+virtio_input
+virtio_iommu
+virtio_mem
+virtio_mmio
+virtio_net
+virtio_pci
+virtio_pmem
+virtio_rng
+virtio_rtc
+virtio_scsi
+vmw_vsock_virtio_transport
+
+# Networking: a VPN, VLANs, and tethering to a phone
+8021q
+cdc_ncm
+ipheth
+rndis_host
+wireguard
+
+# Congestion control besides cubic, which is built in: BBR, with the queue that paces it, and DCTCP
+sch_fq
+tcp_bbr
+tcp_dctcp
+
+# `tc`: shaping a link (CAKE, HTB, and ifb to shape what comes in), imitating a bad one (netem), and
+# running BPF programs on its packets
+act_bpf
+cls_bpf
+ifb
+sch_cake
+sch_htb
+sch_ingress
+sch_netem
+
+# USB serial adapters, and boards that are one
+cdc_acm
+ch341
+cp210x
+ftdi_sio
+
+# Logitech receivers' own protocol
+hid_logitech_dj
+hid_logitech_hidpp
+
+# Wi-Fi ciphers iwd asks for by name
+cmac
+ecb
+
+# Tools: turbostat and cpuid; USB captures in Wireshark; netlink captures, for iwd's iwmon; SCSI commands
+# to USB disks, for smartctl; the kernel's log over the network; a network interface that goes nowhere
+cpuid
+dummy
+msr
+netconsole
+nlmon
+sg
+usbmon
