@@ -24,4 +24,7 @@
   # Compressed swap in RAM gives systemd-oomd a memory-pressure signal; without any swap it logs "memory
   # pressure usage will be degraded".
   zramSwap.enable = true;
+  # Free pages as they fall out of use, but don't go through the whole device when it's turned on, as the
+  # default does. It's new and empty then, and sysinit.target waited 0.15 to 0.18 s for that.
+  services.zram-generator.settings.zram0.options = "discard=pages";
 }
