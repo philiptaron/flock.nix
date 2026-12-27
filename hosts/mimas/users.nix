@@ -1,6 +1,18 @@
 {
+  # The IDs of the users and groups that NixOS doesn't number itself, as first given out here. With
+  # them pinned, userborn makes the same /etc/passwd and /etc/group from nothing, so neither is state
+  # to keep.
+  users.users.nscd.uid = 999;
+  users.users.sshd.uid = 998;
+  users.users.systemd-oom.uid = 997;
+  users.groups.nscd.gid = 999;
+  users.groups.sshd.gid = 998;
+  users.groups.systemd-coredump.gid = 997;
+  users.groups.systemd-oom.gid = 996;
+
   users.users.philip = {
     isNormalUser = true;
+    uid = 1000;
     description = "Philip Taron";
     extraGroups = [ "wheel" ];
 
