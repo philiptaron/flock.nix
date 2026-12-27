@@ -6,14 +6,17 @@
   hardware.enableRedistributableFirmware = true;
   hardware.cpu.intel.updateMicrocode = true;
 
-  # From `nixos-generate-config --show-hardware-config` on the installer.
-  boot.initrd.availableKernelModules = [
-    "nvme"
-    "sd_mod"
-    "thunderbolt"
-    "usb_storage"
-    "usbhid"
-    "xhci_pci"
+  # The drivers are built into the kernel (./kernel), and start before the root filesystem is mounted: put
+  # their firmware in the initrd.
+  boot.initrd.extraFirmwarePaths = [
+    "i915/adlp_dmc.bin"
+    "i915/adlp_guc_70.bin"
+    "i915/tgl_huc.bin"
+    "intel/ibt-0040-0041.ddc"
+    "intel/ibt-0040-0041.sfi"
+    "iwlwifi-so-a0-gf-a0-89.ucode"
+    "iwlwifi-so-a0-gf-a0.pnvm"
+    "regulatory.db"
+    "regulatory.db.p7s"
   ];
-  boot.kernelModules = [ "kvm-intel" ];
 }

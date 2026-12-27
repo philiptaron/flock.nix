@@ -18,6 +18,7 @@
   imports = [
     # Reusable modules from modules/nixos/
     ../../modules/nixos/bash.nix
+    ../../modules/nixos/monolithic-kernel
     ../../modules/nixos/nix.nix
     ../../modules/nixos/nixos-init.nix
     ../../modules/nixos/ssh.nix
@@ -29,6 +30,7 @@
     ./deployment.nix
     ./disks.nix
     ./hardware.nix
+    ./kernel
     ./network.nix
     ./nix.nix
     ./users.nix

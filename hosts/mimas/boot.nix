@@ -1,21 +1,23 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
 {
   # systemd-boot on the FAT32 ESP at /boot, which holds the kernels and initrds. Twenty generations
-  # of ZFS-carrying initrds fit easily in its 4 GiB.
+  # fit easily in its 4 GiB.
   boot.loader.systemd-boot.enable = true;
   boot.loader.systemd-boot.configurationLimit = 20;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.timeout = 1;
 
-  # Root is on ZFS, on the same kernel as zebul. No OpenZFS release supports 7.3 yet, so this runs
-  # the flake's `zfs_master` (packages/zfs_master), with its kernel module built for this kernel.
+  # Root is on ZFS, on the same version of the kernel as zebul (./kernel). No OpenZFS release supports 7.3
+  # yet, so this runs the flake's `zfs_master` (packages/zfs_master), and the kernel has its driver built in.
   # The pool keeps to `compatibility=openzfs-2.4` (see install.sh), so falling back to a release
-  # is `pkgs.zfs_2_4` here with the 6.18 LTS kernel, and the pool imports unchanged.
-  boot.kernelPackages = pkgs.linuxKernel.packages.linux_7_3;
+  # is `pkgs.zfs_2_4` here with the 6.18 LTS kernel in place of ./kernel, and the pool imports unchanged.
   boot.supportedFilesystems.zfs = true;
   boot.zfs.package = pkgs.zfs_master;
-  boot.zfs.modulePackage = pkgs.zfs_master.kernelModule config.boot.kernelPackages;
+  # There's no module to add. NixOS wants one, of the same version as the commands.
+  boot.zfs.modulePackage = pkgs.emptyDirectory // {
+    inherit (pkgs.zfs_master) version;
+  };
 
   # Import the pool in the initrd only if it was cleanly exported or last used by this host ID
   # (see configuration.nix); never take a pool another system may still have open.

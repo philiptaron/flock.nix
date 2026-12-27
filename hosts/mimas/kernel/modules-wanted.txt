@@ -1,0 +1,19 @@
+# Modules to build that modules.txt, a snapshot of what was loaded, doesn't have, nor the list for every
+# machine, ../../../modules/nixos/monolithic-kernel/modules-wanted.txt. Each line is a module's name, and
+# the driver's or feature's whole chain of dependencies comes with it.
+
+# A screen and keyboard, to rescue the machine with. usbhid and hid_generic are the keyboard; the rest is a
+# mouse and the lock keys' LEDs. The two typec modules are for a screen on a USB-C port. What HDMI needs is in
+# modules.txt.
+hid_generic
+input_leds
+mousedev
+typec_displayport
+typec_thunderbolt
+usbhid
+
+# The filesystem on other machines' disks
+ext4
+
+# A cable to another machine's Thunderbolt port
+thunderbolt_net
