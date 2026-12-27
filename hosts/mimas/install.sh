@@ -77,5 +77,8 @@ zpool status "$pool"
 zfs list -o name,used,avail,mountpoint,canmount -r "$pool"
 findmnt -R /mnt
 echo
-echo "Mounted at /mnt. Next: nixos-install --flake <this repo>#mimas, then export the pool"
+echo "Mounted at /mnt. Next, make the password files that users.nix names:"
+echo "  install -d -m 0700 /mnt/var/lib/secrets"
+echo "  for u in philip root; do (umask 077; h=\$(mkpasswd) && echo \"\$h\" > /mnt/var/lib/secrets/\$u.crypt); done"
+echo "Then nixos-install --no-root-passwd --flake <this repo>#mimas, and export the pool"
 echo "(umount -R /mnt && zpool export $pool) before rebooting, so the new system imports it cleanly."

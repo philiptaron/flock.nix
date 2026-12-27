@@ -26,6 +26,11 @@
     ];
   };
 
-  # sudo takes philip's password, set after install with
-  # `nixos-enter --root /mnt -c 'passwd philip'`; `nixos-install` sets root's.
+  # The passwords' hashes, philip's for sudo and root's for the console, are in root-only files,
+  # since this repo is public. install.sh says how to make them. Userborn copies them to /etc/shadow
+  # each time it runs, and without mutable users, `passwd` can't change them. To change one:
+  #   h=$(mkpasswd) && echo "$h" | ssh root@mimas 'cat > /var/lib/secrets/philip.crypt; systemctl restart userborn'
+  users.mutableUsers = false;
+  users.users.philip.hashedPasswordFile = "/var/lib/secrets/philip.crypt";
+  users.users.root.hashedPasswordFile = "/var/lib/secrets/root.crypt";
 }
