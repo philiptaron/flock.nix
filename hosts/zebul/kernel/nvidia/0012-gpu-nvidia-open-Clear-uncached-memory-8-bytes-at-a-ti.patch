@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philip Taron <philip.taron@gmail.com>
+Date: Sat, 26 Dec 2026 15:48:41 -0800
+Subject: [PATCH] gpu: nvidia-open: Clear uncached memory 8 bytes at a time
+
+The driver spent 0.1 s of its start in memset(), clearing 1 MB of
+uncached buffers.
+---
+ drivers/gpu/nvidia-open/nvidia/os-interface.c | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/drivers/gpu/nvidia-open/nvidia/os-interface.c b/drivers/gpu/nvidia-open/nvidia/os-interface.c
+index 107e6e599e8089..4441da614f886d 100644
+--- a/drivers/gpu/nvidia-open/nvidia/os-interface.c
++++ b/drivers/gpu/nvidia-open/nvidia/os-interface.c
+@@ -650,6 +650,17 @@ void* NV_API_CALL os_mem_set(
+         return dst;
+     }
+     else
++#elif defined(NVCPU_X86_64)
++    /* memset() can write uncached memory a byte at a time */
++    if ((length >= 128) && IS_ALIGNED((NvUPtr)dst, sizeof(NvU64)))
++    {
++        NvU32 qwords = length / sizeof(NvU64);
++
++        memset64(dst, c * 0x0101010101010101ULL, qwords);
++        memset((NvU64 *)dst + qwords, (int)c, length % sizeof(NvU64));
++        return dst;
++    }
++    else
+ #endif
+        return memset(dst, (int)c, length);
+ }
